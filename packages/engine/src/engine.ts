@@ -34,6 +34,8 @@ export interface EngineOptions {
   log?: (level: 'debug' | 'info' | 'warn' | 'error', message: string, detail?: unknown) => void;
   /** Events kept per session. Older ones are dropped from the log (the view keeps its beats). */
   maxEventsPerSession?: number;
+  /** Keeps session logs between runs. Without one, sessions live as long as the app is open. */
+  store?: SessionStore;
 }
 
 interface Session {
@@ -43,9 +45,23 @@ interface Session {
   /** The connector's own session id. */
   localId: string;
   firstSeq: number;
+  /** Brought back from an earlier run. */
+  restored?: boolean;
 }
 
 type Listener = (update: EngineUpdate) => void;
+
+/**
+ * Where session logs are kept between runs. The engine tells it what to
+ * write; how and where is the shell's business (the desktop app uses one file
+ * per session in its data folder).
+ */
+export interface SessionStore {
+  /** Events to add to the end of a session's log, in order. */
+  append(sessionId: string, events: AgentEvent[]): void;
+  /** The session starts over: what was kept is replaced by what comes next. */
+  reset(sessionId: string): void;
+}
 
 /**
  * The engine is the one place events pass through: it validates them, orders
@@ -59,6 +75,9 @@ export class Engine {
   private readonly dirty = new Set<string>();
   private timer: ReturnType<typeof setTimeout> | undefined;
   private narration: NarrationCache | undefined;
+  private readonly store: SessionStore | undefined;
+  /** Events not yet handed to the store, per session. */
+  private readonly unsaved = new Map<string, AgentEvent[]>();
   private readonly flushMs: number;
   private readonly maxEvents: number;
   private readonly log: NonNullable<EngineOptions['log']>;
@@ -67,6 +86,47 @@ export class Engine {
     this.flushMs = options.flushMs ?? 33;
     this.maxEvents = options.maxEventsPerSession ?? 50_000;
     this.log = options.log ?? (() => {});
+    this.store = options.store;
+  }
+
+  /**
+   * Brings back a session kept from an earlier run. A session that was in the
+   * middle of something then is not in the middle of it now: it is shown at
+   * rest, with nothing running and nothing waiting for an answer.
+   */
+  restore(connectorId: string, events: AgentEvent[]): void {
+    const first = events[0];
+    if (!first || this.sessions.has(first.sessionId)) return;
+    const id = first.sessionId;
+    if (!id.startsWith(`${connectorId}:`)) return;
+    const capabilities = () => this.connectors.get(connectorId)?.capabilities ?? NO_CAPABILITIES;
+    const builder = SessionBuilder.replay(id, events, capabilities);
+    const session: Session = {
+      builder,
+      events: events.slice(-this.maxEvents),
+      connectorId,
+      localId: id.slice(connectorId.length + 1),
+      firstSeq: Math.max(1, builder.lastSeq - this.maxEvents + 1),
+      restored: true,
+    };
+    this.sessions.set(id, session);
+    const view = builder.snapshot();
+    const settle = (event: Record<string, unknown>) =>
+      this.ingest(connectorId, {
+        ...event,
+        sessionId: session.localId,
+        ts: view.updatedAt,
+      } as AgentEventInput);
+    for (const approval of view.approvals)
+      settle({
+        type: 'approval.resolved',
+        approvalId: approval.approvalId,
+        decision: 'expired',
+        by: 'host',
+      });
+    if (view.paused) settle({ type: 'session.paused', paused: false });
+    if (view.status === 'working' || view.status === 'needs_you')
+      settle({ type: 'turn.ended', stop: 'unknown' });
   }
 
   use(connector: Connector): this {
@@ -123,6 +183,7 @@ export class Engine {
   async stop(): Promise<void> {
     if (this.timer) clearTimeout(this.timer);
     this.timer = undefined;
+    this.save();
     for (const connector of this.connectors.values()) {
       try {
         await connector.stop();
@@ -141,6 +202,13 @@ export class Engine {
     }
     const id = `${connectorId}:${parsed.data.sessionId}`;
     let session = this.sessions.get(id);
+    // The agent's own records are being read again from the top: they replace what was remembered.
+    if (session && parsed.data.type === 'session.started' && parsed.data.fresh) {
+      this.sessions.delete(id);
+      this.unsaved.delete(id);
+      this.store?.reset(id);
+      session = undefined;
+    }
     if (!session) {
       const capabilities = () => this.connectors.get(connectorId)?.capabilities ?? NO_CAPABILITIES;
       session = {
@@ -160,6 +228,11 @@ export class Engine {
       session.firstSeq += drop;
     }
     session.builder.apply(event);
+    if (this.store) {
+      const unsaved = this.unsaved.get(id);
+      if (unsaved) unsaved.push(event);
+      else this.unsaved.set(id, [event]);
+    }
     this.dirty.add(id);
     this.schedule();
     return event;
@@ -220,6 +293,7 @@ export class Engine {
   flush(): void {
     if (this.timer) clearTimeout(this.timer);
     this.timer = undefined;
+    this.save();
     if (this.dirty.size === 0) return;
     const update: EngineUpdate = { sessions: this.list(), changed: [...this.dirty] };
     this.dirty.clear();
@@ -232,8 +306,22 @@ export class Engine {
     }
   }
 
+  /** Hands what happened since the last save to the store. */
+  private save(): void {
+    if (!this.store) return;
+    for (const [id, events] of this.unsaved) {
+      try {
+        this.store.append(id, events);
+      } catch (error) {
+        this.log('warn', 'could not save a session', error);
+      }
+    }
+    this.unsaved.clear();
+  }
+
   private schedule(): void {
-    if (this.timer || this.listeners.size === 0) return;
+    // With a store, changes are saved on the same beat even when nobody is watching.
+    if (this.timer || (this.listeners.size === 0 && !this.store)) return;
     this.timer = setTimeout(() => this.flush(), this.flushMs);
   }
 }

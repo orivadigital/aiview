@@ -21,6 +21,7 @@ struct Lines {
     connector: String,
     file: String,
     lines: Vec<String>,
+    start: bool,
 }
 
 /// Starts following the transcripts of one kind of agent. Safe to call again:
@@ -50,6 +51,7 @@ pub fn watch(app: AppHandle, watchers: State<Watchers>, connector: String) -> Re
                         connector: connector.clone(),
                         file: batch.file.to_string_lossy().into_owned(),
                         lines: batch.lines,
+                        start: batch.start,
                     };
                     // The window may be gone during shutdown; nothing to do about it.
                     let _ = app.emit("aiview://lines", payload);

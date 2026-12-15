@@ -16,6 +16,13 @@ interface Props {
 
 const never = () => () => {};
 
+/** When this window opened. What last moved before then is from an earlier run. */
+const OPENED = Date.now();
+
+/** Something happening now, or that happened since the app was opened. */
+const isCurrent = (session: SessionSummary) =>
+  session.updatedAt >= OPENED || (session.status !== 'idle' && session.status !== 'ended');
+
 export function Sidebar({ onSettings, trouble }: Props) {
   const narrator = useSyncExternalStore(trouble?.subscribe ?? never, () => trouble?.state());
   const problem =
@@ -32,6 +39,16 @@ export function Sidebar({ onSettings, trouble }: Props) {
   const setTheme = useAiview((s) => s.setTheme);
   const setLocale = useAiview((s) => s.setLocale);
 
+  const earlier = sessions.filter((session) => !isCurrent(session));
+  const row = (session: SessionSummary) => (
+    <AgentRow
+      key={session.id}
+      session={session}
+      active={session.id === selected}
+      onSelect={() => select(session.id)}
+    />
+  );
+
   return (
     <aside className="av-sidebar">
       <div className="av-brand" data-tauri-drag-region>
@@ -39,14 +56,9 @@ export function Sidebar({ onSettings, trouble }: Props) {
         <span>AIView</span>
       </div>
       <nav className="av-agents" aria-label={t(locale, 'agents')}>
-        {sessions.map((session) => (
-          <AgentRow
-            key={session.id}
-            session={session}
-            active={session.id === selected}
-            onSelect={() => select(session.id)}
-          />
-        ))}
+        {sessions.filter(isCurrent).map(row)}
+        {earlier.length > 0 && <span className="av-earlier">{t(locale, 'earlier')}</span>}
+        {earlier.map(row)}
       </nav>
       {problem && (
         <button type="button" className="av-trouble" onClick={onSettings}>

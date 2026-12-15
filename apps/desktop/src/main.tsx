@@ -9,10 +9,13 @@ import { askBeforeRisky, nativeControl, previewControl } from './control';
 import { narratorDesk, nativeKeys } from './narrator';
 import { inTauri, nativeLines } from './native';
 import { previewKeys } from './preview';
+import { nativeStore, restoreSessions } from './store';
 
 const params = new URLSearchParams(location.search);
 const engine = new Engine({
   log: (level, message, detail) => console[level](message, detail ?? ''),
+  // The installed app remembers sessions between runs. A browser preview does not.
+  store: inTauri() ? nativeStore : undefined,
 });
 
 if (inTauri()) {
@@ -54,7 +57,10 @@ if (theme === 'light' || theme === 'dark') preset.setTheme(theme);
 if (lens === 'explorer' || lens === 'builder' || lens === 'engineer') preset.setLens(lens);
 if (lang === 'en' || lang === 'pt-BR') preset.setLocale(lang);
 
-void engine.start();
+// Earlier sessions come back first, so a session re-read from an agent's records replaces its old self.
+void (inTauri() ? restoreSessions(engine) : Promise.resolve())
+  .catch((error) => console.warn('could not bring back earlier sessions', error))
+  .then(() => engine.start());
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

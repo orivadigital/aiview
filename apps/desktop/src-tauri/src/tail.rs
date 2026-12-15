@@ -18,6 +18,8 @@ const MAX_LINES_PER_BATCH: usize = 400;
 pub struct Batch {
     pub file: PathBuf,
     pub lines: Vec<String>,
+    /// These lines begin at the first byte of the file: the whole story so far, not a continuation.
+    pub start: bool,
 }
 
 #[derive(Default)]
@@ -75,11 +77,13 @@ impl Tailer {
             if size == state.offset {
                 continue;
             }
+            let from_start = state.offset == 0 && state.partial.is_empty();
             let lines = read_new(file, state, size).unwrap_or_default();
-            for chunk in lines.chunks(MAX_LINES_PER_BATCH) {
+            for (index, chunk) in lines.chunks(MAX_LINES_PER_BATCH).enumerate() {
                 batches.push(Batch {
                     file: file.clone(),
                     lines: chunk.to_vec(),
+                    start: from_start && index == 0,
                 });
             }
         }
@@ -183,7 +187,8 @@ mod tests {
             batches,
             vec![Batch {
                 file: file.clone(),
-                lines: vec!["{\"a\":1}".into()]
+                lines: vec!["{\"a\":1}".into()],
+                start: true,
             }]
         );
 

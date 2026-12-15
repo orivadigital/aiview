@@ -55,6 +55,11 @@ export const SessionStarted = z.object({
   title: z.string().optional(),
   cwd: z.string().optional(),
   model: z.string().optional(),
+  /**
+   * What follows is the session's whole story from its beginning, re-read from
+   * the agent's own records. Anything remembered about it from before is replaced.
+   */
+  fresh: z.boolean().optional(),
 });
 
 export const SessionEnded = z.object({

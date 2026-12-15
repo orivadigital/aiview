@@ -60,6 +60,8 @@ export class ClaudeCodeTranscript {
     private readonly sessionId: string,
     /** Set when this file is a subagent's own transcript. */
     private readonly agentId?: string,
+    /** The file is being read from its first line, so the session starts over. */
+    private readonly fresh = false,
   ) {}
 
   feed(text: string): AgentEventInput[] {
@@ -86,6 +88,7 @@ export class ClaudeCodeTranscript {
         source: { connector: 'claude-code', agent: 'Claude Code' },
         cwd: line.cwd,
         model: line.message?.model,
+        ...(this.fresh ? { fresh: true } : {}),
       });
     }
 
