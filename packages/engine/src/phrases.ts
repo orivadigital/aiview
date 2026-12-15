@@ -71,6 +71,52 @@ const en = {
   'notice.compacted': 'Summarized earlier work to free up memory',
   'notice.error': 'Something went wrong',
   notice: 'Notice',
+  'role.api_route.methods':
+    'An address of the app: {route}. Other parts of the app send data here ({methods}) and get an answer back.',
+  'role.api_route':
+    'An address of the app: {route}. Other parts of the app send data here and get an answer back.',
+  'role.api':
+    'A piece of the app that receives requests and answers them. People never see it directly.',
+  'role.page': 'The page people see when they open {route}.',
+  'role.page.plain': 'A page of the app, the part people see and click on.',
+  'role.layout':
+    'The frame around the pages: what stays the same from one page to the next, like the menu.',
+  'role.loading': 'What appears on screen while a page is still loading.',
+  'role.error_page': 'What appears on screen when something goes wrong.',
+  'role.middleware':
+    'A checkpoint that runs before every page opens, for things like checking who is signed in.',
+  'role.test': 'Automatic checks. They run the code and confirm it still does what it should.',
+  'role.schema':
+    'The shape of the database: which kinds of information are stored and how they connect.',
+  'role.migration': 'A step-by-step change to the database, so its structure matches the new code.',
+  'role.sql': 'Instructions written for the database.',
+  'role.readme': 'The front page of the project: what it is and how to use it.',
+  'role.manifest': 'The list of what the project needs to run, and the commands it knows.',
+  'role.lockfile':
+    'The exact version of every package installed. It is written by tools, not by hand.',
+  'role.workflow':
+    'An automation that runs on GitHub, for example to test the code on every change.',
+  'role.docker': 'A recipe for packaging the app so it runs the same on any machine.',
+  'role.config':
+    'Settings for one of the tools the project uses. It changes how the tool behaves, not what the app does.',
+  'role.env': 'Secret settings such as passwords and keys. It should never be shared.',
+  'role.styles': 'The look of the app: colors, sizes and spacing.',
+  'role.types':
+    'Descriptions of the shape of the data, so mistakes are caught before the app runs.',
+  'role.hook': 'A reusable piece of behavior ({name}) that screens plug in.',
+  'role.component': 'A building block of the screen ({name}), reused wherever it is needed.',
+  'role.store': 'Where the app keeps what it needs to remember while it is open.',
+  'role.model': 'A description of one kind of thing the app works with, like a user or an order.',
+  'role.script': 'A small program that automates a chore, run by hand or by other tools.',
+  'role.helper': 'Shared helper code that other files call instead of repeating themselves.',
+  'role.entry': 'The starting point: where the program begins when it runs.',
+  'role.html': 'A web page, in the language browsers read.',
+  'role.docs': 'Written notes for people, not code.',
+  'role.data': 'Stored information or settings, not instructions.',
+  'role.image': 'An image used by the app.',
+  'role.code': 'A {language} file with instructions for the app.',
+  'role.file': 'A file in the project.',
+  role: 'A file in the project.',
   'risk.reads_secrets': 'Reads passwords or secret keys',
   'risk.wipes_outside_workspace': 'Deletes files outside this project',
   'risk.runs_remote_script': 'Downloads a script and runs it',
@@ -165,6 +211,53 @@ const ptBR: Record<PhraseKey, Entry> = {
   'notice.compacted': 'Resumiu o trabalho anterior para liberar memória',
   'notice.error': 'Algo deu errado',
   notice: 'Aviso',
+  'role.api_route.methods':
+    'Um endereço do app: {route}. Outras partes do app mandam dados para cá ({methods}) e recebem uma resposta.',
+  'role.api_route':
+    'Um endereço do app: {route}. Outras partes do app mandam dados para cá e recebem uma resposta.',
+  'role.api': 'Uma parte do app que recebe pedidos e responde. Ninguém vê ela diretamente.',
+  'role.page': 'A página que a pessoa vê quando abre {route}.',
+  'role.page.plain': 'Uma página do app, a parte que as pessoas veem e clicam.',
+  'role.layout':
+    'A moldura das páginas: o que continua igual de uma página para outra, como o menu.',
+  'role.loading': 'O que aparece na tela enquanto a página ainda carrega.',
+  'role.error_page': 'O que aparece na tela quando algo dá errado.',
+  'role.middleware':
+    'Uma portaria que roda antes de cada página abrir, para coisas como conferir quem está logado.',
+  'role.test':
+    'Verificações automáticas. Elas rodam o código e confirmam que ele continua fazendo o que deveria.',
+  'role.schema':
+    'O formato do banco de dados: que tipos de informação são guardados e como se ligam.',
+  'role.migration':
+    'Uma mudança passo a passo no banco de dados, para a estrutura dele acompanhar o código novo.',
+  'role.sql': 'Instruções escritas para o banco de dados.',
+  'role.readme': 'A capa do projeto: o que ele é e como usar.',
+  'role.manifest': 'A lista do que o projeto precisa para rodar e dos comandos que ele conhece.',
+  'role.lockfile': 'A versão exata de cada pacote instalado. É escrito por ferramentas, não à mão.',
+  'role.workflow':
+    'Uma automação que roda no GitHub, por exemplo para testar o código a cada mudança.',
+  'role.docker': 'Uma receita para empacotar o app e ele rodar igual em qualquer máquina.',
+  'role.config':
+    'Ajustes de uma das ferramentas do projeto. Muda como a ferramenta se comporta, não o que o app faz.',
+  'role.env': 'Configurações secretas, como senhas e chaves. Nunca deve ser compartilhado.',
+  'role.styles': 'A aparência do app: cores, tamanhos e espaçamentos.',
+  'role.types': 'Descrições do formato dos dados, para pegar erros antes de o app rodar.',
+  'role.hook': 'Um comportamento reutilizável ({name}) que as telas encaixam.',
+  'role.component': 'Uma peça da tela ({name}), reaproveitada onde for preciso.',
+  'role.store': 'Onde o app guarda o que precisa lembrar enquanto está aberto.',
+  'role.model':
+    'A descrição de um tipo de coisa com que o app trabalha, como um usuário ou um pedido.',
+  'role.script':
+    'Um programinha que automatiza uma tarefa, rodado à mão ou por outras ferramentas.',
+  'role.helper': 'Código de apoio compartilhado, que outros arquivos chamam em vez de se repetir.',
+  'role.entry': 'O ponto de partida: onde o programa começa quando roda.',
+  'role.html': 'Uma página da web, na linguagem que os navegadores leem.',
+  'role.docs': 'Anotações escritas para pessoas, não código.',
+  'role.data': 'Informações ou ajustes guardados, não instruções.',
+  'role.image': 'Uma imagem usada pelo app.',
+  'role.code': 'Um arquivo {language} com instruções para o app.',
+  'role.file': 'Um arquivo do projeto.',
+  role: 'Um arquivo do projeto.',
   'risk.reads_secrets': 'Lê senhas ou chaves secretas',
   'risk.wipes_outside_workspace': 'Apaga arquivos fora deste projeto',
   'risk.runs_remote_script': 'Baixa um script e executa',

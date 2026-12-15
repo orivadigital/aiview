@@ -1,4 +1,5 @@
 import type { Source, StopReason, ToolKind } from './events';
+import type { Scene } from './scene';
 
 /**
  * The three lenses show the same work at different resolutions.
@@ -72,6 +73,8 @@ export interface Beat {
   /** How many similar actions were merged into this beat. */
   count: number;
   agentId?: string;
+  /** What the action looks like. Absent when words are enough. */
+  scene?: Scene;
   /** Free text written by the agent or the person (messages, prompts). */
   text?: string;
   /** Engineer lens: tool name, input and output as sent. */
@@ -97,6 +100,7 @@ export interface PendingApproval {
   phrase: Phrase;
   facts: Fact[];
   risk: Risk;
+  scene?: Scene;
   raw: { name: string; input: unknown };
   agentId?: string;
 }

@@ -2,7 +2,7 @@ import '@fontsource-variable/inter';
 import '@aiview/ui/styles.css';
 import { claudeCode } from '@aiview/connector-claude-code';
 import { DemoConnector, Engine } from '@aiview/engine';
-import { App, localClient, useAiview } from '@aiview/ui';
+import { App, localClient, setLinkOpener, useAiview } from '@aiview/ui';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { inTauri, nativeLines } from './native';
@@ -13,6 +13,8 @@ const engine = new Engine({
 });
 
 if (inTauri()) {
+  // The app window is not a browser. Until links are handed to the system one, show them as text.
+  setLinkOpener(undefined);
   // Real agents: the Rust side follows their transcripts and hands us the lines.
   engine.use(claudeCode(nativeLines('claude-code')));
 }

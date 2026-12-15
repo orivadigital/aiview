@@ -1,6 +1,7 @@
 import { formatPhrase, formatRiskReason, type Locale } from '@aiview/engine';
 import type { Beat, Lens } from '@aiview/protocol';
 import { memo } from 'react';
+import { SceneView } from './Scene';
 import { t } from './strings';
 
 interface Props {
@@ -74,7 +75,9 @@ export const BeatRow = memo(function BeatRow({ beat, lens, locale }: Props) {
 
         {showThought && <p className="av-thought">{beat.text}</p>}
 
-        {lens !== 'explorer' && beat.facts.length > 0 && (
+        {beat.scene && <SceneView scene={beat.scene} lens={lens} locale={locale} live={running} />}
+
+        {lens !== 'explorer' && !beat.scene && beat.facts.length > 0 && (
           <ul className="av-facts">
             {beat.facts.map((fact, index) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: facts are append-only and may repeat

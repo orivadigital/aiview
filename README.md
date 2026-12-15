@@ -70,6 +70,18 @@ A few notes on that table, to be fair:
 
 **Each agent, in one sentence.** "Editing the signup form." "Running the tests." "Needs your decision."
 
+**Every action as something you can look at, not a line of log.**
+
+| When the agent…         | You see                                                                              |
+| ----------------------- | ------------------------------------------------------------------------------------ |
+| Creates or edits a file | The code it wrote, with what changed marked, and a sentence on what that file is for |
+| Runs the tests          | Each test turning green or red as the run goes, and why the red ones failed          |
+| Searches the web        | A browser view with the results it got and the pages it opened                       |
+| Makes a plan            | The checklist, ticking off as it works                                               |
+| Runs a command          | What the command printed, folded away unless it failed or you ask                    |
+
+"What that file is for" comes from conventions, not from a model: a `route.ts` under `app/api/newsletter` is "an address of the app: /api/newsletter" no matter which agent wrote it. No extra AI calls, no extra cost.
+
 **A calm history of what it did.** Five files read in a row become "Read 5 files". A failed test run is marked as failed, whatever the agent says about it afterwards.
 
 **Three levels of detail, one switch.**

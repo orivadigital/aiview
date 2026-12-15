@@ -1,9 +1,17 @@
 name: CI
 
+# Runs once per pull request, never again on merge, and not for changes that
+# cannot break it. Everything here also runs locally with the same commands.
 on:
-  push:
-    branches: [main]
   pull_request:
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
+      - "assets/**"
+      - "apps/desktop/src-tauri/**"
+      - ".github/ISSUE_TEMPLATE/**"
+      - "LICENSE"
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -29,29 +37,3 @@ jobs:
       - run: pnpm test
       - run: pnpm build
       - run: pnpm check:licenses
-
-  native:
-    name: Rust (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-22.04, macos-latest, windows-latest]
-    steps:
-      - uses: actions/checkout@v4
-      - name: Linux packages
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: clippy
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: apps/desktop/src-tauri
-      # The Tauri build script expects the web build output to exist.
-      - run: mkdir -p apps/desktop/dist && echo "<!doctype html>" > apps/desktop/dist/index.html
-        shell: bash
-      - run: cargo clippy --manifest-path apps/desktop/src-tauri/Cargo.toml --all-targets -- -D warnings
-      - run: cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml

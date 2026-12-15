@@ -107,6 +107,18 @@ export const ToolFinished = z.object({
   output: z.string().optional(),
 });
 
+/**
+ * Output that arrived while the tool is still running. Optional: agents that
+ * only report at the end skip it, and the scene simply fills in all at once.
+ */
+export const ToolProgress = z.object({
+  ...base,
+  type: z.literal('tool.progress'),
+  callId: z.string(),
+  /** The new text since the last progress event, not the whole output. */
+  output: z.string(),
+});
+
 /** The agent is blocked until someone decides. */
 export const ApprovalRequested = z.object({
   ...base,
@@ -167,6 +179,7 @@ export const AgentEventInput = z.discriminatedUnion('type', [
   Message,
   Reasoning,
   ToolStarted,
+  ToolProgress,
   ToolFinished,
   ApprovalRequested,
   ApprovalResolved,
