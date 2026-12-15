@@ -134,6 +134,9 @@ function ControlSettings({
                     agent: agent.name,
                   })}
             </p>
+            {now?.connected && agent.id === 'codex' && (
+              <p className="av-hint">{t(locale, 'ctl.note.codex')}</p>
+            )}
           </div>
         );
       })}

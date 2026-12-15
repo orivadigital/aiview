@@ -32,6 +32,11 @@ fn web_link(text: &str) -> Option<url::Url> {
     (web && link.host_str().is_some()).then_some(link)
 }
 
+/// See `hooks::helper`.
+pub fn hook_helper() -> bool {
+    hooks::helper()
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()

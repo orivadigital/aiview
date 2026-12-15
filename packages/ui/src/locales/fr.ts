@@ -56,6 +56,8 @@ export const fr: Record<Key, string> = {
   'ctl.connected':
     'Connecté. Les nouvelles sessions consultent AIView avant d’agir ; celles déjà ouvertes doivent être relancées.',
   'ctl.unavailable': 'Le contrôle nécessite l’app installée.',
+  'ctl.note.codex':
+    'Dans Codex, tapez /hooks une fois et approuvez l’entrée d’AIView. Codex l’ignore tant que ce n’est pas fait.',
   'ctl.tier1': 'Quotidien',
   'ctl.tier1_what': 'Lire, modifier des fichiers du projet, lancer les tests. Jamais interrompu.',
   'ctl.tier2': 'Sort de cet ordinateur',

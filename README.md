@@ -190,7 +190,7 @@ The desktop app is a thin Rust shell (Tauri): a few megabytes, light on memory, 
 
 - [x] **Foundation.** Event contract, engine, the three lenses, light and dark, English and Portuguese, desktop app.
 - [x] **Engine.** Sessions that survive a restart, every action as a scene, explanations in plain words from your own AI or a local model.
-- [x] **Control.** Pause, allow and deny from AIView, graded by risk, through Claude Code's hooks. See [docs/control.md](docs/control.md). Editing an action before allowing it comes later.
+- [x] **Control.** Pause, allow and deny from AIView, graded by risk, through the hooks of Claude Code, Codex and Gemini CLI. See [docs/control.md](docs/control.md). Editing an action before allowing it comes later.
 - [x] **Connectors.** Codex, Gemini CLI, Grok Build and ACP logs, next to Claude Code. See [docs/connectors.md](docs/connectors.md). Still to come: Antigravity, AG-UI, OpenTelemetry, an MCP proxy.
 - [x] **Stages.** Ten views that appear on their own (plan, app map, research, data, automations, look, media, game, safety, crew) and a control room for many agents. See [docs/stages.md](docs/stages.md).
 - [x] **Everywhere.** Six languages, and a VS Code extension on the same engine and interface.

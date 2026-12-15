@@ -1,4 +1,5 @@
 export * from './connector';
+export * from './control';
 export * from './demo';
 export * from './demo-narrator';
 export * from './describe';

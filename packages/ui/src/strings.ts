@@ -60,6 +60,8 @@ const en = {
   'ctl.connected':
     'Connected. New sessions check with AIView before they act; ones already open need a restart.',
   'ctl.unavailable': 'Control needs the installed app.',
+  'ctl.note.codex':
+    'In Codex, type /hooks once and trust the AIView entry. Codex skips it until you do.',
   'ctl.tier1': 'Everyday',
   'ctl.tier1_what': 'Reading, editing files in the project, running tests. Never interrupted.',
   'ctl.tier2': 'Leaves this computer',
@@ -344,6 +346,8 @@ const ptBR: Record<Key, string> = {
   'ctl.connected':
     'Conectado. Sessões novas consultam o AIView antes de agir; as que já estão abertas precisam ser reiniciadas.',
   'ctl.unavailable': 'O controle precisa do app instalado.',
+  'ctl.note.codex':
+    'No Codex, digite /hooks uma vez e confie na entrada do AIView. O Codex ignora a entrada até você fazer isso.',
   'ctl.tier1': 'Dia a dia',
   'ctl.tier1_what': 'Ler, editar arquivos do projeto, rodar testes. Nunca é interrompido.',
   'ctl.tier2': 'Sai deste computador',

@@ -6,6 +6,11 @@ All notable changes to AIView are written here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Control for Codex and Gemini CLI through their hooks: pause, stop what is never allowed, ask
+  first before what is hard to undo, and (Codex) answer its permission questions from AIView.
+
 ## [0.1.1] - 2026-12-15
 
 ### Added

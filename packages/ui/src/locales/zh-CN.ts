@@ -55,6 +55,7 @@ export const zhCN: Record<Key, string> = {
     '在 {file} 里加一条记录，让 {agent} 行动前先问 AIView。关闭即可移除。AIView 关着的时候，{agent} 和以前完全一样。',
   'ctl.connected': '已连接。新的会话行动前会先问 AIView；已经打开的需要重启。',
   'ctl.unavailable': '控制功能需要安装版应用。',
+  'ctl.note.codex': '在 Codex 里输入一次 /hooks，并信任 AIView 的条目。在此之前 Codex 会跳过它。',
   'ctl.tier1': '日常',
   'ctl.tier1_what': '读取、修改项目里的文件、运行测试。从不打断。',
   'ctl.tier2': '会离开这台电脑',
