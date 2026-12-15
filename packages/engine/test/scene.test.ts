@@ -61,7 +61,8 @@ describe('what a file is for', () => {
       for (const file of files) {
         const sentence = formatPhrase(roleOf(file), locale);
         expect(sentence).not.toContain('role.');
-        expect(sentence.length).toBeGreaterThan(12);
+        // Chinese says in a few characters what takes other languages a line.
+        expect(sentence.length).toBeGreaterThan(locale === 'zh-CN' ? 6 : 12);
       }
   });
 

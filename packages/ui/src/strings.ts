@@ -1,4 +1,8 @@
 import type { Locale } from '@aiview/engine';
+import { de } from './locales/de';
+import { es } from './locales/es';
+import { fr } from './locales/fr';
+import { zhCN } from './locales/zh-CN';
 
 const en = {
   agents: 'Agents',
@@ -269,7 +273,7 @@ const en = {
   'overview.none': 'Nothing has happened yet',
 } as const;
 
-type Key = keyof typeof en;
+export type Key = keyof typeof en;
 
 const ptBR: Record<Key, string> = {
   agents: 'Agentes',
@@ -544,7 +548,14 @@ const ptBR: Record<Key, string> = {
   'overview.none': 'Nada aconteceu ainda',
 };
 
-const catalogs: Record<Locale, Record<Key, string>> = { en, 'pt-BR': ptBR };
+const catalogs: Record<Locale, Record<Key, string>> = {
+  en,
+  'pt-BR': ptBR,
+  es,
+  fr,
+  de,
+  'zh-CN': zhCN,
+};
 export const STRING_KEYS = Object.keys(en) as Key[];
 
 export function t(locale: Locale, key: Key, params?: Record<string, string | number>): string {

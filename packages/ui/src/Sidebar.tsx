@@ -1,4 +1,4 @@
-import { formatPhrase } from '@aiview/engine';
+import { formatPhrase, LOCALE_NAMES, LOCALES, type Locale } from '@aiview/engine';
 import type { SessionSummary } from '@aiview/protocol';
 import { useSyncExternalStore } from 'react';
 import type { NarratorDesk } from './desk';
@@ -98,13 +98,18 @@ export function Sidebar({ onSettings, trouble }: Props) {
         >
           {t(locale, `theme.${theme}`)}
         </button>
-        <button
-          type="button"
-          className="av-quiet"
-          onClick={() => setLocale(locale === 'en' ? 'pt-BR' : 'en')}
+        <select
+          className="av-quiet av-language"
+          value={locale}
+          aria-label="Language"
+          onChange={(event) => setLocale(event.currentTarget.value as Locale)}
         >
-          {locale === 'en' ? 'English' : 'Português'}
-        </button>
+          {LOCALES.map((option) => (
+            <option key={option} value={option}>
+              {LOCALE_NAMES[option]}
+            </option>
+          ))}
+        </select>
       </div>
     </aside>
   );

@@ -1,4 +1,4 @@
-import type { Locale } from '@aiview/engine';
+import { LOCALES, type Locale, localeFor } from '@aiview/engine';
 import type { Beat, Lens, SessionSummary, SessionView } from '@aiview/protocol';
 import { create } from 'zustand';
 import type { AiviewClient, ClientUpdate } from './client';
@@ -41,8 +41,7 @@ const save = (key: string, value: string) => {
   }
 };
 
-const systemLocale = (): Locale =>
-  globalThis.navigator?.language?.toLowerCase().startsWith('pt') ? 'pt-BR' : 'en';
+const systemLocale = (): Locale => localeFor(globalThis.navigator?.language);
 
 export const useAiview = create<State>((set) => ({
   sessions: [],
@@ -50,7 +49,7 @@ export const useAiview = create<State>((set) => ({
   selected: undefined,
   lens: saved('lens', ['explorer', 'builder', 'engineer'], 'explorer'),
   theme: saved('theme', ['system', 'light', 'dark'], 'system'),
-  locale: saved('locale', ['en', 'pt-BR'], systemLocale()),
+  locale: saved('locale', LOCALES, systemLocale()),
   past: undefined,
   overview: false,
   showOverview: () => set({ overview: true, past: undefined }),

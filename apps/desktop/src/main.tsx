@@ -4,7 +4,7 @@ import { grokBuild } from '@aiview/connector-acp';
 import { claudeCode } from '@aiview/connector-claude-code';
 import { codex } from '@aiview/connector-codex';
 import { gemini } from '@aiview/connector-gemini';
-import { DemoConnector, demoNarrator, Engine } from '@aiview/engine';
+import { DemoConnector, demoNarrator, Engine, LOCALES, type Locale } from '@aiview/engine';
 import { App, localClient, setLinkOpener, useAiview } from '@aiview/ui';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -64,7 +64,7 @@ const lens = params.get('lens');
 const lang = params.get('lang');
 if (theme === 'light' || theme === 'dark') preset.setTheme(theme);
 if (lens === 'explorer' || lens === 'builder' || lens === 'engineer') preset.setLens(lens);
-if (lang === 'en' || lang === 'pt-BR') preset.setLocale(lang);
+if (LOCALES.includes(lang as Locale)) preset.setLocale(lang as Locale);
 
 // Earlier sessions come back first, so a session re-read from an agent's records replaces its old self.
 void (inTauri() ? restoreSessions(engine) : Promise.resolve())
