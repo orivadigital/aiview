@@ -1,0 +1,21 @@
+{
+  "name": "@aiview/protocol",
+  "version": "0.0.0",
+  "description": "The AIView event contract: what agents did, what it means, and what you can do about it.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "src"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  }
+}

@@ -1,0 +1,39 @@
+import '@fontsource-variable/inter';
+import '@aiview/ui/styles.css';
+import { claudeCode } from '@aiview/connector-claude-code';
+import { DemoConnector, Engine } from '@aiview/engine';
+import { App, localClient, useAiview } from '@aiview/ui';
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { inTauri, nativeLines } from './native';
+
+const params = new URLSearchParams(location.search);
+const engine = new Engine({
+  log: (level, message, detail) => console[level](message, detail ?? ''),
+});
+
+if (inTauri()) {
+  // Real agents: the Rust side follows their transcripts and hands us the lines.
+  engine.use(claudeCode(nativeLines('claude-code')));
+}
+// With nothing connected yet, or when asked, show the scripted agents.
+if (!inTauri() || params.has('demo')) {
+  engine.use(new DemoConnector({ speed: Number(params.get('speed')) || 1 }));
+}
+
+// Handy for screenshots and docs: ?theme=dark&lens=builder&lang=pt-BR
+const preset = useAiview.getState();
+const theme = params.get('theme');
+const lens = params.get('lens');
+const lang = params.get('lang');
+if (theme === 'light' || theme === 'dark') preset.setTheme(theme);
+if (lens === 'explorer' || lens === 'builder' || lens === 'engineer') preset.setLens(lens);
+if (lang === 'en' || lang === 'pt-BR') preset.setLocale(lang);
+
+void engine.start();
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <App client={localClient(engine)} />
+  </StrictMode>,
+);

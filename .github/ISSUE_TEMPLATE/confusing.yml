@@ -1,0 +1,15 @@
+name: I did not understand something
+description: A sentence, a colour or a screen in AIView was confusing. That counts as a bug.
+labels: [clarity]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What confused you?
+      description: A screenshot and one sentence is enough.
+    validations:
+      required: true
+  - type: textarea
+    id: better
+    attributes:
+      label: How would you have said it?

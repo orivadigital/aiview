@@ -1,0 +1,21 @@
+{
+  "name": "@aiview/engine",
+  "version": "0.0.0",
+  "description": "Turns raw agent events into something a person can follow: beats, risk, checkpoints.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "src"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@aiview/protocol": "workspace:*"
+  }
+}
