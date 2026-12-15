@@ -1,6 +1,6 @@
 import { memo, type ReactNode, useMemo } from 'react';
 import { highlight } from './highlight';
-import { type Block, type Inline, type ListItem, readMarkdown } from './markdown';
+import { type Block, type Inline, type ListItem, readMarkdown } from './md';
 import { linkOpener } from './Scene';
 
 /** What an agent wrote, set as the formatted text it meant. */
