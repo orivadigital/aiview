@@ -6,7 +6,9 @@ All notable changes to AIView are written here. The format follows
 
 ## [Unreleased]
 
-Everything so far. This becomes 0.1.0 when the first version is tagged.
+## [0.1.0] - 2026-12-15
+
+The first version. A pre-release: the installers are not signed yet.
 
 ### Added
 
