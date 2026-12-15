@@ -1763,7 +1763,7 @@ button.av-result:hover {
 
 /* ── Stages ──────────────────────────────────────────────── */
 
-.av-tabs {
+.av-stage-tabs {
   display: flex;
   gap: 2px;
   padding: 0 44px 10px;
@@ -1771,7 +1771,7 @@ button.av-result:hover {
   scrollbar-width: none;
   flex: none;
 }
-.av-tabs button {
+.av-stage-tabs button {
   padding: 5px 11px;
   font-size: 13px;
   color: var(--text-2);
@@ -1782,10 +1782,10 @@ button.av-result:hover {
     background 0.18s;
   animation: av-swap 0.4s var(--ease);
 }
-.av-tabs button:hover {
+.av-stage-tabs button:hover {
   color: var(--text);
 }
-.av-tabs button[aria-pressed="true"] {
+.av-stage-tabs button[aria-pressed="true"] {
   color: var(--text);
   background: var(--wash);
   font-weight: 550;
@@ -2449,23 +2449,23 @@ button.av-result:hover {
 }
 
 /* Safety */
-.av-tiers {
+.av-tier-bar {
   display: flex;
   gap: 3px;
   height: 10px;
 }
-.av-tiers span {
+.av-tier-bar span {
   min-width: 10px;
   border-radius: 99px;
   background: var(--ok);
 }
-.av-tiers span[data-tier="2"] {
+.av-tier-bar span[data-tier="2"] {
   background: var(--warn);
 }
-.av-tiers span[data-tier="3"] {
+.av-tier-bar span[data-tier="3"] {
   background: var(--danger);
 }
-.av-tiers span[data-tier="4"] {
+.av-tier-bar span[data-tier="4"] {
   background: var(--text);
 }
 .av-tier-key {

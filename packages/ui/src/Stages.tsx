@@ -40,7 +40,7 @@ export function StageTabs({
 }) {
   if (stages.length === 0) return null;
   return (
-    <nav className="av-tabs" aria-label={t(locale, 'stage.label')}>
+    <nav className="av-stage-tabs" aria-label={t(locale, 'stage.label')}>
       {(['live', ...stages.map((stage) => stage.type)] as const).map((tab) => (
         <button key={tab} type="button" aria-pressed={tab === current} onClick={() => onPick(tab)}>
           {t(locale, `stage.${tab}`)}
@@ -512,7 +512,7 @@ function Security({ stage, locale, onJump }: Props<SecurityStage>) {
   const total = stage.tiers.reduce((sum, count) => sum + count, 0) || 1;
   return (
     <>
-      <div className="av-tiers" aria-hidden="true">
+      <div className="av-tier-bar" aria-hidden="true">
         {stage.tiers.map((count, index) =>
           count > 0 ? (
             // biome-ignore lint/suspicious/noArrayIndexKey: the four tiers are fixed
