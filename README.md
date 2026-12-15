@@ -1,0 +1,168 @@
+<div align="center">
+
+<img src="assets/brand/aiview-mark.svg" width="96" height="96" alt="" />
+
+# AIView
+
+**See what your AI agents are actually doing.**
+
+A small desktop app that watches the agents you already use and shows their work in plain language,<br />
+with the controls to stop what you would not allow.
+
+[![CI](../../actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-2b50ff.svg)](LICENSE)
+![Platforms](https://img.shields.io/badge/macOS%20·%20Windows%20·%20Linux-17171a.svg)
+
+[Download](../../releases) · [How it works](docs/architecture.md) · [Add an agent](docs/connectors.md) · [Contribute](CONTRIBUTING.md)
+
+<br />
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshot-dark.png" />
+  <img src="docs/assets/screenshot-light.png" alt="AIView showing three agents. One has edited files, run tests, and is waiting for permission to upload changes." width="880" />
+</picture>
+
+</div>
+
+<br />
+
+> [!NOTE]
+> AIView is early. Watching Claude Code works today; the roadmap below says what comes next and in what order.
+
+## Why
+
+You ask an agent to build something. For the next ten minutes it reads files, runs commands, edits code, maybe pushes to a repository or touches a database. What you get to see is one of these:
+
+- **A wall of terminal output**, written for programmers.
+- **The agent's own running commentary**: "Now I'll update the form…". It is pleasant to read, but it is written by the same model you are trying to keep an eye on. It says what the agent intends, or believes, or wants you to believe. It is not a record of what happened.
+- **A spinner.**
+
+If you do not program, you approve things you cannot evaluate and hope. If you do program, you skim and hope. Studies of permission prompts show people click "allow" almost every time, because the prompts are constant and unreadable.
+
+AIView is the missing screen. It does not ask the agent what it is doing. It watches what the agent _does_ — the files it opens, the commands it runs, the sites it reads — and says it in words anyone can follow, as it happens.
+
+## What it is, and what it is not
+
+**It is a viewer and a control panel.** You keep using Claude Code, Codex, your terminal, your IDE, or an app like T3 Code or Orca, exactly as before. AIView notices the agents on its own and shows them side by side.
+
+**It is not another place to type prompts.** It does not launch agents, wrap them, or sit between you and them. Close AIView and nothing about your agents changes.
+
+**It is local.** It reads files your agents already write on your computer. It makes no network requests and has no account.
+
+## How it is different
+
+|                                                              | The agent's own progress report | Apps where you run agents | Developer trace viewers | Watching a virtual computer | **AIView** |
+| ------------------------------------------------------------ | :-----------------------------: | :-----------------------: | :---------------------: | :-------------------------: | :--------: |
+| Shows what was done, not what the model says it did          |                —                |          Partly           |           Yes           |             Yes             |  **Yes**   |
+| Makes sense if you do not program                            |            Sometimes            |             —             |            —            |           Partly            |  **Yes**   |
+| Works with the agents and apps you already use               |                —                |   You move into theirs    |           Yes           |              —              |  **Yes**   |
+| Many agents from different companies in one place            |                —                |           Some            |          Some           |              —              |  **Yes**   |
+| Flags risky actions by fixed rules, not by a model's opinion |                —                |             —             |            —            |              —              |  **Yes**   |
+| Extra cost while you watch                                   |              None               |           None            |          None           |          Very high          |  **None**  |
+
+A few notes on that table, to be fair:
+
+- Agent apps are good at what they do. AIView is meant to sit beside them, not replace them.
+- Trace viewers are the right tool for an engineer debugging latency or cost. They show spans and JSON; AIView shows sentences.
+- Streaming a virtual desktop feels like watching, but the model has to read pixels at every step, which is slow and expensive, and what you see is mostly terminal windows.
+
+## What you see
+
+**Each agent, in one sentence.** "Editing the signup form." "Running the tests." "Needs your decision."
+
+**A calm history of what it did.** Five files read in a row become "Read 5 files". A failed test run is marked as failed, whatever the agent says about it afterwards.
+
+**Three levels of detail, one switch.**
+
+| Lens          | Shows                                       | For                     |
+| ------------- | ------------------------------------------- | ----------------------- |
+| **Simple**    | What happened, in plain words               | Everyone                |
+| **Detailed**  | Plus the exact files, commands and sites    | People building with AI |
+| **Technical** | Plus the raw tool calls, inputs and outputs | Engineers and audits    |
+
+**How risky each action is**, decided by fixed rules on the action itself:
+
+| Level | Meaning                                  | Examples                                                       | What AIView does               |
+| ----- | ---------------------------------------- | -------------------------------------------------------------- | ------------------------------ |
+| 1     | Stays on your computer and can be undone | Reading, editing project files, running tests                  | Shows it                       |
+| 2     | Leaves your computer or costs money      | Uploading code, sending a message, calling a paid service      | Asks you first                 |
+| 3     | Hard to undo                             | Deleting data, overwriting history, publishing to the live app | Asks you first, clearly marked |
+| 4     | Never allowed                            | Reading passwords and keys, deleting outside the project       | Stops it, no question asked    |
+
+**Moments you can go back to.** Every request you make is a checkpoint. Drag the timeline to see the session as it was.
+
+**When an agent goes in circles.** Repeating the same step with the same result is detected and shown.
+
+## Agents
+
+|                                                                 |  Watch  |     Approve and stop      |
+| --------------------------------------------------------------- | :-----: | :-----------------------: |
+| Claude Code (and any app that runs it, such as T3 Code or Orca) |   ✅    |           Next            |
+| Codex                                                           | Planned |          Planned          |
+| Gemini CLI / Antigravity                                        | Planned |          Planned          |
+| Grok Build (xAI)                                                | Planned |          Planned          |
+| DeepSeek, and other models through their harnesses              | Planned |          Planned          |
+| Any agent speaking ACP, AG-UI or OpenTelemetry GenAI            | Planned | Where the protocol allows |
+| Any tool call through an MCP proxy                              | Planned |          Planned          |
+
+AIView only offers a control when the agent can honour it. If it can watch an agent but not stop it, it says so.
+
+Missing one? [Ask for it](../../issues/new/choose) or [write the connector](docs/connectors.md): it is usually one file.
+
+## Install
+
+Installers for macOS, Windows and Linux will be on the [Releases](../../releases) page from the first tagged version.
+
+To run it from source today you need Node 22+, pnpm 10+ and Rust. On Linux, also the [Tauri system packages](https://tauri.app/start/prerequisites/).
+
+```sh
+git clone <this repository> aiview && cd aiview
+pnpm install
+pnpm dev          # the desktop app
+pnpm dev:web      # or just the interface in a browser, with demo agents
+```
+
+Start Claude Code anywhere on your computer and it appears in AIView. To see the built-in demo agents instead, open `http://127.0.0.1:1420/?demo` after `pnpm dev:web`.
+
+## How it works
+
+```mermaid
+flowchart LR
+  A[Your agents<br/>Claude Code, Codex, …] -- files, hooks, protocols --> C[Connectors]
+  C -- events --> E[Engine]
+  E -- beats, risk, checkpoints --> U[Interface]
+  U -. allow, stop, steer .-> C
+```
+
+- **Connectors** observe one kind of agent and report what it does in a small shared vocabulary.
+- **The engine** turns those events into something a person can follow. It uses fixed rules, not a language model, so it is instant, free, and cannot be talked into anything.
+- **The interface** is the same in the desktop app and, later, in the IDE extension.
+
+The desktop app is a thin Rust shell (Tauri): a few megabytes, light on memory, comfortable to leave open all day. More in [docs/architecture.md](docs/architecture.md).
+
+| Package                                                           |                                    |
+| ----------------------------------------------------------------- | ---------------------------------- |
+| [`@aiview/protocol`](packages/protocol)                           | The event contract                 |
+| [`@aiview/engine`](packages/engine)                               | Events in, human-readable view out |
+| [`@aiview/connector-claude-code`](packages/connector-claude-code) | Claude Code                        |
+| [`@aiview/ui`](packages/ui)                                       | The interface                      |
+| [`apps/desktop`](apps/desktop)                                    | The desktop app                    |
+
+## Roadmap
+
+- [x] **Foundation.** Event contract, engine, the three lenses, light and dark, English and Portuguese, desktop app.
+- [ ] **Engine.** Sessions that survive a restart, richer understanding of code changes, optional local model for the few things rules cannot summarize.
+- [ ] **Control.** Pause, allow, deny and edit-before-allowing from AIView, through agent hooks.
+- [ ] **Connectors.** Codex, Gemini / Antigravity, Grok Build, ACP, AG-UI, OpenTelemetry, MCP proxy, VS Code extension.
+- [ ] **Stages.** Purpose-built views that appear on their own: a live map of your app's backend, a research evidence map, plans, data, design, media, games, security, and a control room for many agents.
+- [ ] **Launch.** Signed installers, auto-update, website, plugin gallery.
+
+## Contributing
+
+The most useful thing you can do is tell us when something in AIView did not make sense to you. That is a bug, and there is an [issue form](../../issues/new/choose) for it. For code, see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+Security reports: [SECURITY.md](SECURITY.md).
+
+## License
+
+[MIT](LICENSE). The AIView name and logo are covered separately; see [TRADEMARKS.md](TRADEMARKS.md).

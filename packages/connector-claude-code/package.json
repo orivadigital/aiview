@@ -1,0 +1,26 @@
+{
+  "name": "@aiview/connector-claude-code",
+  "version": "0.0.0",
+  "description": "Watches Claude Code sessions for AIView by reading the transcripts it already writes.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts",
+    "./node": "./src/node.ts"
+  },
+  "files": [
+    "src"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@aiview/engine": "workspace:*",
+    "@aiview/protocol": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12"
+  }
+}

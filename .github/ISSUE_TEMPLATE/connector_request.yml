@@ -1,0 +1,15 @@
+name: Support an agent
+description: Ask for AIView to watch an agent or harness it does not support yet.
+labels: [connector]
+body:
+  - type: input
+    id: agent
+    attributes:
+      label: Agent or harness
+    validations:
+      required: true
+  - type: textarea
+    id: how
+    attributes:
+      label: What do you know about how it reports its work?
+      description: Log files, a JSON output mode, hooks, a protocol such as ACP, AG-UI or MCP. Links to documentation are perfect.
