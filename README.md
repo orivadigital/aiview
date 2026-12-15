@@ -146,6 +146,8 @@ Missing one? [Ask for it](../../issues/new/choose) or [write the connector](docs
 
 Installers for macOS, Windows and Linux are on the [Releases](../../releases) page. They are not signed yet, so Windows and macOS ask you to confirm before opening the app.
 
+AIView keeps watching after you close its window: it stays in the tray, comes back when an agent is waiting for you, and can start with your computer if you switch that on in settings. To stop it, choose Quit from its tray icon.
+
 To run it from source today you need Node 22+, pnpm 10+ and Rust. On Linux, also the [Tauri system packages](https://tauri.app/start/prerequisites/).
 
 ```sh

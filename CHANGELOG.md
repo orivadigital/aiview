@@ -12,6 +12,9 @@ All notable changes to AIView are written here. The format follows
   it pause Pi, stop what is never allowed and ask first before what is hard to undo.
 - Antigravity (app, IDE and CLI): seen and controlled through its hooks, once connected in
   settings.
+- AIView keeps running with its window closed. An icon in the tray brings it back, it comes back
+  on its own when an agent is waiting for an answer, and it can start with the computer (off
+  until switched on in settings). Opening it twice shows the copy already running.
 
 ## [0.1.1] - 2026-12-15
 

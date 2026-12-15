@@ -11,6 +11,7 @@ import { isOwnQuestion } from '@aiview/narrator';
 import { App, localClient, setLinkOpener, useAiview } from '@aiview/ui';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { comeBackWhenNeeded, labelTray, nativeApp, previewApp } from './background';
 import { askBeforeRisky, nativeControl, previewControl } from './control';
 import { narratorDesk, nativeKeys } from './narrator';
 import { inTauri, nativeFiles, nativeLines, openLink } from './native';
@@ -76,8 +77,21 @@ void (inTauri() ? restoreSessions(engine) : Promise.resolve())
   .catch((error) => console.warn('could not bring back earlier sessions', error))
   .then(() => engine.start());
 
+if (inTauri()) {
+  comeBackWhenNeeded(engine);
+  labelTray(useAiview.getState().locale);
+  useAiview.subscribe((now, before) => {
+    if (now.locale !== before.locale) labelTray(now.locale);
+  });
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App client={localClient(engine)} narrator={desk} control={control?.desk ?? previewControl} />
+    <App
+      client={localClient(engine)}
+      narrator={desk}
+      control={control?.desk ?? previewControl}
+      app={inTauri() ? nativeApp : previewApp}
+    />
   </StrictMode>,
 );

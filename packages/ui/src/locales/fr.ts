@@ -61,6 +61,17 @@ export const fr: Record<Key, string> = {
   'ctl.note.pi': 'Dans Pi, tapez /reload ou relancez-le pour qu’il charge AIView.',
   'ctl.note.antigravity':
     'Antigravity n’apparaît dans AIView que si ceci est activé : il ne garde aucun journal qu’AIView puisse lire. Ce qu’il dit entre deux actions n’est pas affiché.',
+  'set.tab.app': 'Application',
+  'app.title': 'AIView en arrière-plan',
+  'app.about':
+    'Fermer la fenêtre n’arrête pas AIView. Il continue d’observer depuis la zone de notification, près de l’horloge, et revient quand un agent a besoin de vous. Pour l’arrêter, faites un clic droit sur son icône et choisissez Quitter.',
+  'app.autostart': 'Ouvrir AIView avec l’ordinateur',
+  'app.autostart_what':
+    'Il démarre en silence, sans fenêtre : tout est déjà là quand vous l’ouvrez.',
+  'app.no_tray': 'Ce système n’a pas de zone de notification : AIView se ferme avec sa fenêtre.',
+  'app.needs_app': 'Ceci nécessite l’app installée.',
+  'tray.open': 'Ouvrir AIView',
+  'tray.quit': 'Quitter AIView',
   'ctl.tier1': 'Quotidien',
   'ctl.tier1_what': 'Lire, modifier des fichiers du projet, lancer les tests. Jamais interrompu.',
   'ctl.tier2': 'Sort de cet ordinateur',
