@@ -554,12 +554,155 @@ ul {
   display: block;
   padding: 10px 0 10px 22px;
 }
-.av-said p {
+/* What the agent wrote, as the formatted text it meant. */
+.av-md {
+  display: grid;
+  gap: 10px;
+  max-width: 720px;
   font-size: 15px;
   line-height: 1.6;
-  white-space: pre-wrap;
   user-select: text;
+  --code-key: var(--accent);
+  --code-str: var(--ok);
+  --code-num: var(--warn);
+}
+.av-md :is(h3, h4, h5, p, ul, ol, pre, blockquote) {
+  margin: 0;
+}
+.av-md > :is(h3, h4, h5):not(:first-child) {
+  margin-top: 8px;
+}
+.av-md > :is(h3, h4, h5) + * {
+  margin-top: -4px;
+}
+.av-md p {
+  white-space: pre-wrap;
   text-wrap: pretty;
+}
+.av-md h3 {
+  font-size: 18px;
+  line-height: 1.35;
+  font-weight: 620;
+  letter-spacing: -0.012em;
+}
+.av-md h4 {
+  font-size: 16px;
+  line-height: 1.4;
+  font-weight: 620;
+  letter-spacing: -0.008em;
+}
+.av-md h5 {
+  font-size: 15px;
+  font-weight: 620;
+}
+.av-md strong {
+  font-weight: 620;
+}
+.av-md :is(ul, ol) {
+  display: grid;
+  gap: 4px;
+  padding-left: 22px;
+}
+.av-md ul {
+  list-style: disc;
+}
+.av-md ol {
+  list-style: decimal;
+}
+.av-md li::marker {
+  color: var(--text-3);
+}
+.av-md li > :is(ul, ol, p, pre) {
+  margin-top: 4px;
+}
+.av-md li[data-task] {
+  list-style: none;
+  position: relative;
+}
+.av-md li[data-task]::before {
+  content: "";
+  position: absolute;
+  left: -20px;
+  top: 0.42em;
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1.5px var(--text-3);
+}
+.av-md li[data-task="done"]::before {
+  background: var(--ok);
+  box-shadow: none;
+}
+.av-md li[data-task="done"] {
+  color: var(--text-2);
+}
+.av-md :not(pre) > code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--wash);
+  font-family: var(--mono);
+  font-size: 0.88em;
+  overflow-wrap: anywhere;
+}
+.av-md pre {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--raised);
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-x: auto;
+  tab-size: 2;
+}
+.av-md blockquote {
+  display: grid;
+  gap: 8px;
+  padding-left: 14px;
+  box-shadow: inset 2px 0 0 var(--wash);
+  color: var(--text-2);
+}
+.av-md hr {
+  height: 1px;
+  border: 0;
+  background: var(--wash);
+  margin: 4px 0;
+}
+.av-md-table {
+  overflow-x: auto;
+  border-radius: 12px;
+  background: var(--raised);
+}
+.av-md table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.av-md :is(th, td) {
+  padding: 8px 14px;
+  text-align: left;
+  vertical-align: top;
+}
+.av-md th {
+  font-weight: 600;
+  color: var(--text-2);
+  font-size: 13px;
+}
+.av-md tbody tr {
+  box-shadow: inset 0 1px 0 var(--wash);
+}
+.av-md-link {
+  display: inline;
+  color: var(--accent);
+  font: inherit;
+  text-align: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--accent-wash);
+  text-underline-offset: 3px;
+  user-select: text;
+}
+.av-md-link:hover {
+  text-decoration-color: currentColor;
 }
 
 /* ── Decision card ───────────────────────────────────────── */
