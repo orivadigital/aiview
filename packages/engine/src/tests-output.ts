@@ -1,4 +1,4 @@
-import type { TestCase, TestsScene } from '@aiview/protocol';
+import type { Phrase, TestCase, TestsScene } from '@aiview/protocol';
 
 // biome-ignore lint/suspicious/noControlCharactersInRegex: terminal colour codes are control characters
 const ANSI = /\u001b\[[0-9;?]*[A-Za-z]/g;
@@ -23,6 +23,46 @@ export function runnerOf(command: string): string | undefined {
 
 const seconds = (value: string, unit: string) =>
   Math.round(Number(value) * (unit === 'ms' ? 1 : unit === 'm' || unit === 'min' ? 60000 : 1000));
+
+const HTTP = new Set([
+  200, 201, 204, 301, 302, 304, 400, 401, 403, 404, 405, 409, 422, 429, 500, 502, 503,
+]);
+const tidy = (value: string) => value.trim().replace(/[.,;]$/, '');
+
+/**
+ * Says why a test failed in plain words, when the runner's message has a
+ * shape we recognize. Anything else is left as the runner wrote it.
+ */
+export function explainFailure(message: string): Phrase | undefined {
+  const pair =
+    /expected\s+(.+?)\s+to\s+(?:strictly\s+|deeply\s+)?(?:be|equal|eql|match)\s+(.+)$/i.exec(
+      message,
+    ) ?? /assert\s+(.+?)\s*==\s*(.+)$/i.exec(message);
+  const reversed = /expected:?\s+(.+?),\s*(?:but\s+)?(?:got|received|was|actual):?\s+(.+)$/i.exec(
+    message,
+  );
+  const got = pair?.[1] ?? reversed?.[2];
+  const want = pair?.[2] ?? reversed?.[1];
+  if (got !== undefined && want !== undefined) {
+    const [g, w] = [tidy(got), tidy(want)];
+    if (HTTP.has(Number(g)) && HTTP.has(Number(w)))
+      return {
+        key: 'fail.http',
+        params: { got: g, want: w, gotMeans: `@http.${g}`, wantMeans: `@http.${w}` },
+      };
+    return { key: 'fail.expected', params: { got: g, want: w } };
+  }
+  if (/timed?\s?out|timeout/i.test(message)) return { key: 'fail.timeout' };
+  if (/cannot find module|module ?not ?found|no such file|ENOENT|not found/i.test(message))
+    return { key: 'fail.missing' };
+  if (
+    /TypeError|ReferenceError|NameError|AttributeError|is not defined|is not a function|cannot read propert|panicked|null pointer/i.test(
+      message,
+    )
+  )
+    return { key: 'fail.crash' };
+  return undefined;
+}
 
 type Parsed = Pick<TestsScene, 'passed' | 'failed' | 'skipped' | 'durationMs' | 'cases'>;
 
@@ -219,5 +259,6 @@ export function parseTests(raw: string): Parsed {
     skipped: weight('skip'),
   };
 
+  for (const test of kept) if (test.message) test.reason = explainFailure(test.message);
   return { ...counted, durationMs, cases: kept.slice(0, MAX_CASES) };
 }

@@ -44,6 +44,8 @@ export interface TestCase {
   count?: number;
   /** Why it failed, as the test runner said it. */
   message?: string;
+  /** The same reason in plain words, when the runner's wording is one we recognize. */
+  reason?: Phrase;
 }
 
 /** A test run. Fills in while the run is still going when the agent streams output. */
@@ -63,7 +65,18 @@ export interface WebResult {
   url: string;
   site: string;
   snippet?: string;
+  /** The agent went on to open this result. */
+  opened?: boolean;
 }
+
+/** One piece of a page, as a reader would lay it out. */
+export type PageBlock =
+  | { type: 'heading'; text: string }
+  | { type: 'text'; text: string }
+  | { type: 'list'; items: string[] }
+  | { type: 'quote'; text: string }
+  | { type: 'code'; text: string }
+  | { type: 'table'; rows: string[][] };
 
 /** A web search or a page the agent opened. */
 export interface BrowserScene {
@@ -76,6 +89,10 @@ export interface BrowserScene {
   results: WebResult[];
   /** The start of what the page says. */
   excerpt?: string;
+  /** What the agent read on the page, laid out for reading. */
+  blocks: PageBlock[];
+  /** Characters of the page left out of `blocks`. */
+  more: number;
   state: 'loading' | 'done' | 'failed';
 }
 
@@ -115,4 +132,25 @@ export interface FindScene {
   /** Matches found beyond the ones listed. */
   more: number;
   state: 'running' | 'done';
+}
+
+/**
+ * An explanation written for a person by a narrator (a model the person chose).
+ * It is never part of the event log: it is asked for when a scene is looked at,
+ * in the language of whoever is looking.
+ */
+export interface Narration {
+  /** What this does, in two or three plain sentences. */
+  summary: string;
+  notes: NarrationNote[];
+}
+
+export interface NarrationNote {
+  text: string;
+  /** For code: first and last position in the scene's `lines`, counted from 1. */
+  lines?: [from: number, to: number];
+  /** For test runs: the name of the test this note is about. */
+  test?: string;
+  /** For a failed test: why it failed, in plain words. */
+  why?: string;
 }

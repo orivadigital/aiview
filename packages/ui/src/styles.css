@@ -397,14 +397,29 @@ ul {
   color: var(--danger);
 }
 .av-thought {
-  color: var(--text-3);
-  font-size: 13.5px;
-  margin-top: 3px;
+  position: relative;
+  max-width: 600px;
+  margin: 6px 0 4px;
+  padding: 10px 14px;
+  border-radius: 4px 14px 14px 14px;
+  background: var(--accent-wash);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.5;
+  text-wrap: pretty;
+  animation: av-enter 0.4s var(--ease);
+}
+.av-thought p {
   white-space: pre-wrap;
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  animation: av-swap 0.4s var(--ease);
+}
+.av-thought[data-explaining] {
+  animation: av-breathe 1.4s var(--ease) infinite;
+}
+.av-thought .av-original {
+  margin-top: 6px;
+  font-size: 12.5px;
+  color: var(--text-3);
 }
 
 .av-facts {
@@ -1041,15 +1056,6 @@ ul {
   font-weight: 600;
   color: var(--text);
 }
-.av-page article p {
-  margin-top: 4px;
-  font-size: 13.5px;
-  color: var(--text-2);
-  display: -webkit-box;
-  -webkit-line-clamp: 4;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
 .av-skeleton {
   height: 30px;
   border-radius: 8px;
@@ -1213,6 +1219,172 @@ button.av-result:hover {
 }
 .av-find:empty {
   display: none;
+}
+
+/* Explanations */
+.av-told {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--accent-wash);
+}
+.av-told-title {
+  display: block;
+  font-size: 12px;
+  font-weight: 560;
+  color: var(--accent);
+}
+.av-told p {
+  margin-top: 2px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text);
+  text-wrap: pretty;
+  animation: av-swap 0.4s var(--ease);
+}
+.av-told[data-explaining] .av-told-title {
+  animation: av-breathe 1.4s var(--ease) infinite;
+}
+.av-notes {
+  display: grid;
+  gap: 2px;
+  margin: 8px -8px 0;
+}
+.av-notes li {
+  animation: av-write 0.3s var(--ease) backwards;
+  animation-delay: calc(var(--i) * 50ms);
+}
+.av-notes button {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  padding: 5px 8px;
+  border-radius: 8px;
+  text-align: left;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--text-2);
+  transition:
+    background 0.18s var(--ease),
+    color 0.18s var(--ease);
+}
+.av-notes button:hover,
+.av-notes button[aria-pressed="true"] {
+  background: var(--wash);
+  color: var(--text);
+}
+.av-note-n {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  margin-top: 1px;
+  border-radius: 50%;
+  background: var(--wash);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.av-notes button[aria-pressed="true"] .av-note-n {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.av-lines[data-focused] .av-line {
+  opacity: 0.35;
+  transition: opacity 0.25s var(--ease);
+}
+.av-lines[data-focused] .av-line[data-focus] {
+  opacity: 1;
+  background: var(--accent-wash);
+}
+.av-lines[data-focused] {
+  mask-image: none;
+}
+.av-tests-about:empty {
+  display: none;
+}
+.av-tests .av-tests-about {
+  display: block;
+  padding-top: 0;
+}
+.av-case-raw {
+  margin-top: 3px;
+  font: 12px / 1.5 var(--mono);
+  color: var(--text-3);
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.av-case-why {
+  font: 13.5px / 1.5 var(--sans);
+}
+.av-site em {
+  font-style: normal;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--accent-wash);
+  color: var(--accent);
+}
+
+/* Reader: what the agent read on a page */
+.av-reader {
+  max-height: 176px;
+  overflow: hidden;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--text-2);
+  user-select: text;
+  mask-image: linear-gradient(to bottom, #000 60%, transparent);
+}
+.av-reader[data-open] {
+  max-height: 460px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  mask-image: none;
+}
+.av-reader:not(:has(> :nth-child(4))) {
+  mask-image: none;
+}
+.av-reader > * + * {
+  margin-top: 8px;
+}
+.av-reader h4 {
+  margin-top: 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+.av-reader ul {
+  display: grid;
+  gap: 3px;
+  padding-left: 16px;
+  list-style: disc;
+}
+.av-reader blockquote {
+  padding-left: 12px;
+  box-shadow: inset 2px 0 0 var(--wash);
+  color: var(--text-3);
+}
+.av-reader pre {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--wash);
+  font: 12px / 1.55 var(--mono);
+  overflow-x: auto;
+}
+.av-reader table {
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.av-reader td {
+  padding: 4px 14px 4px 0;
+  vertical-align: top;
+}
+.av-reader tr[data-head] td {
+  color: var(--text-3);
+  font-size: 12px;
 }
 
 @keyframes av-write {

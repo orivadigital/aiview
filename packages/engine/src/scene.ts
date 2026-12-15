@@ -3,6 +3,7 @@ import type {
   CodeLine,
   CodeScene,
   FindMatch,
+  PageBlock,
   PlanStep,
   Scene,
   ToolKind,
@@ -65,13 +66,30 @@ export function startScene(
     case 'web_search': {
       const query = text(input, 'query', 'q', 'search_query');
       return query
-        ? { type: 'browser', mode: 'search', query, results: [], state: 'loading' }
+        ? {
+            type: 'browser',
+            mode: 'search',
+            query,
+            results: [],
+            blocks: [],
+            more: 0,
+            state: 'loading',
+          }
         : undefined;
     }
     case 'web_fetch': {
       const url = text(input, 'url', 'uri', 'href');
       return url
-        ? { type: 'browser', mode: 'page', url, site: hostOf(url), results: [], state: 'loading' }
+        ? {
+            type: 'browser',
+            mode: 'page',
+            url,
+            site: hostOf(url),
+            results: [],
+            blocks: [],
+            more: 0,
+            state: 'loading',
+          }
         : undefined;
     }
     case 'plan': {
@@ -324,25 +342,126 @@ function webResults(output: string): WebResult[] {
   return results;
 }
 
-function pageSummary(output: string): Pick<BrowserScene, 'title' | 'excerpt'> {
-  const lines = output
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter(Boolean);
-  const heading =
-    /<title>([^<]+)<\/title>/i.exec(output)?.[1] ??
-    lines.find((line) => /^#\s+/.test(line))?.replace(/^#\s+/, '');
-  const first = lines[0];
-  const title = heading ?? (first && first.length <= 100 ? first : undefined);
-  const body = lines
-    .filter((line) => line !== first || !title || heading !== undefined)
-    .filter((line) => !/^#\s+/.test(line) || line.replace(/^#\s+/, '') !== title)
-    .join(' ')
+const MAX_PAGE_CHARS = 6000;
+const MAX_BLOCKS = 60;
+
+/** Markdown and HTML marks removed, leaving what a person would read. */
+function inline(text: string): string {
+  return text
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
     .replace(/<[^>]+>/g, ' ')
-    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
-    .replace(/[#*_`>]+/g, ' ');
-  const excerpt = clip(body, 420);
-  return { title: title ? clip(title, 120) : undefined, excerpt: excerpt || undefined };
+    .replace(/(\*\*|__|\*|`|~~)/g, '')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/[ \t]+/g, ' ')
+    .trim();
+}
+
+/** Turns HTML into the line-based text the block reader understands. */
+function fromHtml(html: string): string {
+  return html
+    .replace(/<(script|style|noscript|svg|head)[\s\S]*?<\/\1>/gi, '')
+    .replace(/<h([1-6])[^>]*>/gi, (_, level: string) => `\n\n${'#'.repeat(Number(level))} `)
+    .replace(/<li[^>]*>/gi, '\n- ')
+    .replace(/<(p|div|section|article|tr|br|ul|ol|table|blockquote|\/h[1-6])[^>]*>/gi, '\n\n');
+}
+
+/** Lays a page out as headings, paragraphs, lists and tables, the way a reader view does. */
+export function pageBlocks(output: string): { blocks: PageBlock[]; more: number } {
+  const source = /<(html|body|div|p|h[1-6])\b/i.test(output) ? fromHtml(output) : output;
+  const blocks: PageBlock[] = [];
+  let used = 0;
+  let paragraph: string[] = [];
+  let fence: string[] | undefined;
+  const full = () => used >= MAX_PAGE_CHARS || blocks.length >= MAX_BLOCKS;
+  const push = (block: PageBlock, size: number) => {
+    if (full()) return;
+    blocks.push(block);
+    used += size;
+  };
+  const flush = () => {
+    const text = inline(paragraph.join(' '));
+    paragraph = [];
+    if (text) push({ type: 'text', text }, text.length);
+  };
+
+  for (const raw of source.replace(/\r\n/g, '\n').split('\n')) {
+    const line = raw.trimEnd();
+    if (fence) {
+      if (/^\s*```/.test(line)) {
+        const text = fence.join('\n');
+        push({ type: 'code', text }, text.length);
+        fence = undefined;
+      } else fence.push(line);
+      continue;
+    }
+    if (/^\s*```/.test(line)) {
+      flush();
+      fence = [];
+      continue;
+    }
+    const trimmed = line.trim();
+    if (trimmed === '' || /^([-*_=])\1{2,}$/.test(trimmed)) {
+      flush();
+      continue;
+    }
+    const heading = /^#{1,6}\s+(.+?)\s*#*$/.exec(trimmed);
+    const item = /^(?:[-*+•]|\d+[.)])\s+(.+)$/.exec(trimmed);
+    const last = blocks.at(-1);
+    if (heading) {
+      flush();
+      const text = inline(heading[1]!);
+      if (text) push({ type: 'heading', text }, text.length);
+    } else if (item) {
+      flush();
+      const text = inline(item[1]!);
+      if (!text) continue;
+      if (last?.type === 'list' && !full()) {
+        last.items.push(text);
+        used += text.length;
+      } else push({ type: 'list', items: [text] }, text.length);
+    } else if (/^\|.*\|$/.test(trimmed)) {
+      flush();
+      if (/^\|[\s:|-]+\|$/.test(trimmed)) continue;
+      const row = trimmed.slice(1, -1).split('|').map(inline);
+      if (last?.type === 'table' && !full()) {
+        last.rows.push(row);
+        used += trimmed.length;
+      } else push({ type: 'table', rows: [row] }, trimmed.length);
+    } else if (trimmed.startsWith('>')) {
+      flush();
+      const text = inline(trimmed.replace(/^>+\s?/, ''));
+      if (last?.type === 'quote' && !full()) {
+        last.text += ` ${text}`;
+        used += text.length;
+      } else if (text) push({ type: 'quote', text }, text.length);
+    } else paragraph.push(trimmed);
+  }
+  flush();
+  const total = inline(source).length;
+  return { blocks, more: full() ? Math.max(0, total - used) : 0 };
+}
+
+function pageSummary(output: string): Pick<BrowserScene, 'title' | 'excerpt' | 'blocks' | 'more'> {
+  const page = pageBlocks(output);
+  const named = /<title[^>]*>([^<]+)<\/title>/i.exec(output)?.[1];
+  const first = page.blocks[0];
+  // A page that opens with its own heading is titled by it; do not show it twice.
+  const heading = first?.type === 'heading' ? first.text : undefined;
+  const title = named ? inline(named) : heading;
+  const blocks = heading && heading === title ? page.blocks.slice(1) : page.blocks;
+  const lead = blocks.find((block) => block.type === 'text');
+  return {
+    title: title ? clip(title, 120) : undefined,
+    excerpt: lead?.type === 'text' ? clip(lead.text, 420) : undefined,
+    blocks,
+    more: page.more,
+  };
 }
 
 function findMatches(output: string): { matches: FindMatch[]; more: number } {

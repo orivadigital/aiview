@@ -1,5 +1,11 @@
-import type { Engine, SessionDelta } from '@aiview/engine';
-import type { Command, CommandResult, SessionSummary, SessionView } from '@aiview/protocol';
+import type { Engine, Locale, SessionDelta } from '@aiview/engine';
+import type {
+  Command,
+  CommandResult,
+  Narration,
+  SessionSummary,
+  SessionView,
+} from '@aiview/protocol';
 
 export interface ClientUpdate {
   sessions: SessionSummary[];
@@ -15,6 +21,8 @@ export interface AiviewClient {
   subscribe(listener: (update: ClientUpdate) => void): () => void;
   view(sessionId: string, atSeq?: number): Promise<SessionView | undefined>;
   command(command: Command): Promise<CommandResult>;
+  /** Explains one beat in plain words. Absent when no narrator is set up. */
+  narrate?(sessionId: string, beatId: string, locale: Locale): Promise<Narration | undefined>;
 }
 
 export function localClient(engine: Engine): AiviewClient {
@@ -37,5 +45,8 @@ export function localClient(engine: Engine): AiviewClient {
     },
     view: async (sessionId, atSeq) => engine.view(sessionId, atSeq),
     command: (command) => engine.command(command),
+    narrate: engine.narrates
+      ? (sessionId, beatId, locale) => engine.narrate(sessionId, beatId, locale)
+      : undefined,
   };
 }

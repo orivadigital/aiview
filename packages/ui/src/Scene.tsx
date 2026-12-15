@@ -4,6 +4,7 @@ import type {
   CodeScene,
   FindScene,
   Lens,
+  PageBlock,
   PlanScene,
   Scene,
   TerminalScene,
@@ -12,6 +13,7 @@ import type {
 } from '@aiview/protocol';
 import { type CSSProperties, memo, type ReactNode, useState } from 'react';
 import { highlight } from './highlight';
+import type { Told } from './narration';
 import { t } from './strings';
 
 interface Props<S extends Scene = Scene> {
@@ -20,6 +22,8 @@ interface Props<S extends Scene = Scene> {
   locale: Locale;
   /** The action is still happening, so the scene should be in motion. */
   live: boolean;
+  /** The explanation of this scene in plain words, when there is a narrator. */
+  told: Told;
 }
 
 /** Position in a staggered entrance. Capped so a long list never takes seconds. */
@@ -48,11 +52,16 @@ export const SceneView = memo(function SceneView(props: Props) {
 
 const COLLAPSED_LINES = 9;
 
-function Code({ scene, lens, locale }: Props<CodeScene>) {
+function Code({ scene, lens, locale, told }: Props<CodeScene>) {
   const [open, setOpen] = useState(false);
-  const shown = open ? scene.lines : scene.lines.slice(0, COLLAPSED_LINES);
+  /** The part of the explanation being pointed at, as positions in the lines. */
+  const [focus, setFocus] = useState<[number, number]>();
+  const notes = told.narration?.notes.filter((note) => note.lines) ?? [];
+  const unfolded = open || (focus !== undefined && focus[1] > COLLAPSED_LINES);
+  const shown = unfolded ? scene.lines : scene.lines.slice(0, COLLAPSED_LINES);
   const hidden = scene.lines.length - shown.length;
   const numbered = scene.lines.some((line) => line.n !== undefined);
+  const inFocus = (position: number) => focus && position >= focus[0] && position <= focus[1];
 
   return (
     <figure className="av-scene av-code" data-action={scene.action}>
@@ -65,7 +74,29 @@ function Code({ scene, lens, locale }: Props<CodeScene>) {
             {scene.removed > 0 && <span className="av-minus">−{scene.removed}</span>}
           </div>
         )}
-        {scene.outline.length > 0 && (
+        <Explained told={told} locale={locale} title="told.code" />
+        {notes.length > 0 && (
+          <ol className="av-notes">
+            {notes.map((note, index) => {
+              const [from, to] = note.lines!;
+              const active = focus?.[0] === from && focus?.[1] === to;
+              return (
+                // biome-ignore lint/suspicious/noArrayIndexKey: notes are positional
+                <li key={index} style={order(index)}>
+                  <button
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setFocus(active ? undefined : [from, to])}
+                  >
+                    <span className="av-note-n">{index + 1}</span>
+                    {note.text}
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        )}
+        {scene.outline.length > 0 && lens !== 'explorer' && (
           <div className="av-outline">
             <span>{t(locale, 'code.defines')}</span>
             {scene.outline.map((name) => (
@@ -79,10 +110,17 @@ function Code({ scene, lens, locale }: Props<CodeScene>) {
           className="av-lines"
           data-numbered={numbered || undefined}
           data-clipped={hidden > 0 || undefined}
+          data-focused={focus ? '' : undefined}
         >
           {shown.map((line, index) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: lines are positional and never reorder
-            <span key={index} className="av-line" data-mark={line.mark} style={order(index)}>
+            <span
+              // biome-ignore lint/suspicious/noArrayIndexKey: lines are positional and never reorder
+              key={index}
+              className="av-line"
+              data-mark={line.mark}
+              data-focus={inFocus(index + 1) ? '' : undefined}
+              style={order(index)}
+            >
               {numbered && <span className="av-n">{line.n ?? ''}</span>}
               <span className="av-sign">
                 {line.mark === 'add' ? '+' : line.mark === 'del' ? '−' : ''}
@@ -101,17 +139,42 @@ function Code({ scene, lens, locale }: Props<CodeScene>) {
         </pre>
       )}
       {scene.lines.length > COLLAPSED_LINES && (
-        <Quiet onClick={() => setOpen(!open)}>
-          {open ? t(locale, 'code.less') : t(locale, 'code.more', { count: hidden })}
+        <Quiet
+          onClick={() => {
+            setOpen(!unfolded);
+            if (unfolded) setFocus(undefined);
+          }}
+        >
+          {unfolded ? t(locale, 'code.less') : t(locale, 'code.more', { count: hidden })}
         </Quiet>
       )}
     </figure>
   );
 }
 
+/** The narrator's summary, or a quiet sign that it is on its way. */
+function Explained({
+  told,
+  locale,
+  title,
+}: {
+  told: Told;
+  locale: Locale;
+  title: 'told.code' | 'told.tests';
+}) {
+  if (!told.narration && !told.explaining) return null;
+  return (
+    <div className="av-told" data-explaining={told.explaining || undefined}>
+      <span className="av-told-title">{t(locale, told.narration ? title : 'told.wait')}</span>
+      {told.narration && <p key={told.narration.summary}>{told.narration.summary}</p>}
+    </div>
+  );
+}
+
 type Filter = TestCase['status'] | undefined;
 
-function Tests({ scene, lens, locale, live }: Props<TestsScene>) {
+function Tests({ scene, lens, locale, live, told }: Props<TestsScene>) {
+  const about = new Map(told.narration?.notes.map((note) => [note.test, note]));
   const running = live && scene.state === 'running';
   const total = scene.passed + scene.failed + scene.skipped;
   const [picked, setPicked] = useState<Filter>();
@@ -153,6 +216,14 @@ function Tests({ scene, lens, locale, live }: Props<TestsScene>) {
           )}
         </div>
       </figcaption>
+      {!running && (
+        <figcaption className="av-tests-about">
+          <Explained told={told} locale={locale} title="told.tests" />
+          {!told.narration && !told.explaining && lens === 'explorer' && total > 0 && (
+            <p className="av-scene-hint">{t(locale, 'tests.what')}</p>
+          )}
+        </figcaption>
+      )}
       <div className="av-bar" data-running={running || undefined}>
         {total > 0 && (
           <>
@@ -171,27 +242,36 @@ function Tests({ scene, lens, locale, live }: Props<TestsScene>) {
       )}
       {cases.length > 0 && (
         <ul className="av-cases">
-          {cases.map((test, index) => (
-            <li
-              key={`${test.file ?? ''}/${test.name}`}
-              data-status={test.status}
-              style={order(index)}
-            >
-              <span className="av-mark" data-status={test.status} />
-              <div>
-                <span className="av-case-name">{test.name}</span>
-                {test.count !== undefined && (
-                  <span className="av-case-file">
-                    {t(locale, 'tests.count', { count: test.count })}
-                  </span>
-                )}
-                {test.file && lens !== 'explorer' && (
-                  <span className="av-case-file">{test.file}</span>
-                )}
-                {test.message && <p className="av-case-why">{test.message}</p>}
-              </div>
-            </li>
-          ))}
+          {cases.map((test, index) => {
+            const note = about.get(test.name);
+            const why = note?.why ?? (test.reason && formatPhrase(test.reason, locale));
+            return (
+              <li
+                key={`${test.file ?? ''}/${test.name}`}
+                data-status={test.status}
+                style={order(index)}
+              >
+                <span className="av-mark" data-status={test.status} />
+                <div>
+                  {/* With an explanation, lead with what is checked; the test's own name follows. */}
+                  <span className="av-case-name">{note?.text ?? test.name}</span>
+                  {note && lens !== 'explorer' && <span className="av-case-file">{test.name}</span>}
+                  {test.count !== undefined && (
+                    <span className="av-case-file">
+                      {t(locale, 'tests.count', { count: test.count })}
+                    </span>
+                  )}
+                  {test.file && lens !== 'explorer' && (
+                    <span className="av-case-file">{test.file}</span>
+                  )}
+                  {why && <p className="av-case-why">{why}</p>}
+                  {test.message && (lens !== 'explorer' || !why) && (
+                    <p className="av-case-raw">{test.message}</p>
+                  )}
+                </div>
+              </li>
+            );
+          })}
         </ul>
       )}
     </figure>
@@ -199,6 +279,7 @@ function Tests({ scene, lens, locale, live }: Props<TestsScene>) {
 }
 
 function Browser({ scene, locale, live }: Props<BrowserScene>) {
+  const [open, setOpen] = useState(false);
   const loading = live && scene.state === 'loading';
   const address =
     scene.mode === 'search' ? scene.query : scene.url?.replace(/^https?:\/\/(www\.)?/, '');
@@ -232,6 +313,7 @@ function Browser({ scene, locale, live }: Props<BrowserScene>) {
                   <span className="av-site">
                     <i>{result.site.charAt(0).toUpperCase()}</i>
                     {result.site}
+                    {result.opened && <em>{t(locale, 'browser.opened')}</em>}
                   </span>
                   <span className="av-result-title">{result.title}</span>
                   {result.snippet && <span className="av-snippet">{result.snippet}</span>}
@@ -241,14 +323,78 @@ function Browser({ scene, locale, live }: Props<BrowserScene>) {
           </ol>
         )}
         {scene.mode === 'page' && scene.state === 'done' && (
-          <article>
+          <article className="av-reader" data-open={open || undefined}>
             {scene.title && <h3>{scene.title}</h3>}
-            {scene.excerpt && <p>{scene.excerpt}</p>}
+            {scene.blocks.map((block, index) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: blocks are positional
+              <Block key={index} block={block} />
+            ))}
+            {open && scene.more > 0 && (
+              <p className="av-scene-hint">
+                {t(locale, 'browser.more', { count: scene.more.toLocaleString(locale) })}
+              </p>
+            )}
           </article>
         )}
       </div>
+      {scene.mode === 'page' && scene.state === 'done' && readingSize(scene.blocks) > 320 && (
+        <Quiet onClick={() => setOpen(!open)}>
+          {t(locale, open ? 'browser.less' : 'browser.read')}
+        </Quiet>
+      )}
     </figure>
   );
+}
+
+const readingSize = (blocks: PageBlock[]) =>
+  blocks.reduce(
+    (size, block) =>
+      size +
+      (block.type === 'list'
+        ? block.items.join('').length + block.items.length * 40
+        : block.type === 'table'
+          ? block.rows.length * 90
+          : block.text.length + 40),
+    0,
+  );
+
+/** One piece of a page, set the way a reader view would set it. */
+function Block({ block }: { block: PageBlock }) {
+  switch (block.type) {
+    case 'heading':
+      return <h4>{block.text}</h4>;
+    case 'text':
+      return <p>{block.text}</p>;
+    case 'quote':
+      return <blockquote>{block.text}</blockquote>;
+    case 'code':
+      return <pre>{block.text}</pre>;
+    case 'list':
+      return (
+        <ul>
+          {block.items.map((item, index) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: items are positional
+            <li key={index}>{item}</li>
+          ))}
+        </ul>
+      );
+    case 'table':
+      return (
+        <table>
+          <tbody>
+            {block.rows.map((row, index) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: rows are positional
+              <tr key={index} data-head={index === 0 || undefined}>
+                {row.map((cell, at) => (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: cells are positional
+                  <td key={at}>{cell}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      );
+  }
 }
 
 function Terminal({ scene, lens, locale, live }: Props<TerminalScene>) {

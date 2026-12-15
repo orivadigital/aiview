@@ -117,6 +117,31 @@ const en = {
   'role.code': 'A {language} file with instructions for the app.',
   'role.file': 'A file in the project.',
   role: 'A file in the project.',
+  'fail.expected': 'It should have given {want}, but it gave {got}.',
+  'fail.http':
+    'The app should have answered {want} ({wantMeans}), but it answered {got} ({gotMeans}).',
+  'fail.timeout': 'It took too long and was cut off.',
+  'fail.missing': 'It could not find something it needed.',
+  'fail.crash': 'The code broke before the check could finish.',
+  fail: 'The result was not what the check expected.',
+  'http.200': 'all good',
+  'http.201': 'created',
+  'http.204': 'done, nothing to show',
+  'http.301': 'moved elsewhere',
+  'http.302': 'sent elsewhere',
+  'http.304': 'nothing changed',
+  'http.400': 'request refused as wrong',
+  'http.401': 'not signed in',
+  'http.403': 'not allowed',
+  'http.404': 'not found',
+  'http.405': 'not accepted this way',
+  'http.409': 'clashes with what exists',
+  'http.422': 'data refused as invalid',
+  'http.429': 'too many requests',
+  'http.500': 'the server broke',
+  'http.502': 'a server behind it failed',
+  'http.503': 'service unavailable',
+  http: 'a response code',
   'risk.reads_secrets': 'Reads passwords or secret keys',
   'risk.wipes_outside_workspace': 'Deletes files outside this project',
   'risk.runs_remote_script': 'Downloads a script and runs it',
@@ -258,6 +283,31 @@ const ptBR: Record<PhraseKey, Entry> = {
   'role.code': 'Um arquivo {language} com instruções para o app.',
   'role.file': 'Um arquivo do projeto.',
   role: 'Um arquivo do projeto.',
+  'fail.expected': 'Deveria ter dado {want}, mas deu {got}.',
+  'fail.http':
+    'O app deveria ter respondido {want} ({wantMeans}), mas respondeu {got} ({gotMeans}).',
+  'fail.timeout': 'Demorou demais e foi interrompido.',
+  'fail.missing': 'Não encontrou algo de que precisava.',
+  'fail.crash': 'O código quebrou antes de a verificação terminar.',
+  fail: 'O resultado não foi o que a verificação esperava.',
+  'http.200': 'deu certo',
+  'http.201': 'criado',
+  'http.204': 'feito, sem nada para mostrar',
+  'http.301': 'mudou de endereço',
+  'http.302': 'mandou para outro lugar',
+  'http.304': 'nada mudou',
+  'http.400': 'pedido recusado por estar errado',
+  'http.401': 'sem login',
+  'http.403': 'sem permissão',
+  'http.404': 'não encontrado',
+  'http.405': 'não aceita esse tipo de pedido',
+  'http.409': 'conflita com o que já existe',
+  'http.422': 'dados recusados por serem inválidos',
+  'http.429': 'pedidos demais',
+  'http.500': 'o servidor quebrou',
+  'http.502': 'um servidor por trás falhou',
+  'http.503': 'serviço fora do ar',
+  http: 'um código de resposta',
   'risk.reads_secrets': 'Lê senhas ou chaves secretas',
   'risk.wipes_outside_workspace': 'Apaga arquivos fora deste projeto',
   'risk.runs_remote_script': 'Baixa um script e executa',
@@ -301,7 +351,13 @@ export function formatPhrase(phrase: Phrase, locale: Locale = 'en', tense: Tense
     catalog[family] ??
     phrase.key;
   const template = typeof entry === 'string' ? entry : entry[tense === 'now' ? 0 : 1];
-  return template.replace(/\{(\w+)\}/g, (_, name: string) => String(phrase.params?.[name] ?? ''));
+  return template.replace(/\{(\w+)\}/g, (_, name: string) => {
+    const value = phrase.params?.[name] ?? '';
+    // A parameter may itself be a phrase, written `@key`, so it follows the language too.
+    return typeof value === 'string' && value.startsWith('@')
+      ? formatPhrase({ key: value.slice(1) }, locale, tense)
+      : String(value);
+  });
 }
 
 export function formatRiskReason(reason: string, locale: Locale = 'en'): string {

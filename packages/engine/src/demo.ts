@@ -414,7 +414,7 @@ const SCRIPTS: Script[] = [
           input: { url: 'https://postbird.example/pricing' },
           takes: 1500,
           output:
-            '# Postbird pricing\n\nChoose a plan by the number of subscribers on your list. Up to 10,000 subscribers costs $54 a month, with unlimited emails, automation and landing pages included.',
+            '# Postbird pricing\n\nChoose a plan by the number of subscribers on your list. Every paid plan sends unlimited emails.\n\n## Plans\n\n| Subscribers | Monthly price |\n| --- | --- |\n| Up to 1,000 | $9 |\n| Up to 5,000 | $32 |\n| Up to 10,000 | $54 |\n| Up to 25,000 | $119 |\n\n## Included in every plan\n\n- Unlimited emails\n- Automation and welcome sequences\n- Landing pages and signup forms\n- Email support\n\n## Questions\n\nYou can change or cancel your plan at any time. If your list grows past the limit of your plan, you move to the next one at the start of the following month.',
         },
       },
       {
@@ -425,7 +425,7 @@ const SCRIPTS: Script[] = [
           input: { url: 'https://sendwell.example/pricing' },
           takes: 1400,
           output:
-            '# Sendwell pricing\n\nContacts are free. You pay for what you send: $20 a month covers 50,000 emails, and each extra thousand costs $0.90.',
+            '# Sendwell pricing\n\nContacts are free. You pay for what you send.\n\n## How it works\n\n- $20 a month covers 50,000 emails\n- Each extra thousand emails costs $0.90\n- No limit on the number of contacts you store\n\n> Sending four emails a month to 10,000 people is 40,000 emails, which fits in the $20 plan.\n\n## What is not included\n\nDedicated sending addresses and priority support are paid add-ons.',
         },
       },
       {
@@ -436,7 +436,7 @@ const SCRIPTS: Script[] = [
           input: { url: 'https://lettercraft.example/pricing' },
           takes: 1700,
           output:
-            '# Lettercraft plans\n\nPlans follow the size of your audience. The Growth plan covers up to 10,000 subscribers for $65 a month and includes templates and scheduling.',
+            '# Lettercraft plans\n\nPlans follow the size of your audience.\n\n| Plan | Subscribers | Monthly price |\n| --- | --- | --- |\n| Starter | Up to 2,500 | $19 |\n| Growth | Up to 10,000 | $65 |\n| Scale | Up to 50,000 | $210 |\n\nAll plans include templates and scheduling. The Growth plan adds audience segments and A/B testing.',
         },
       },
       {

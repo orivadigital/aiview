@@ -4,11 +4,14 @@ import {
   type Beat,
   type Command,
   type CommandResult,
+  type Narration,
   NO_CAPABILITIES,
   type SessionSummary,
   type SessionView,
 } from '@aiview/protocol';
 import type { Connector } from './connector';
+import { NarrationCache, type Narrator, narrationRequest } from './narrator';
+import type { Locale } from './phrases';
 import { SessionBuilder } from './session';
 
 /** A session view without the full beat list, plus only the beats that changed. */
@@ -55,6 +58,7 @@ export class Engine {
   private readonly listeners = new Set<Listener>();
   private readonly dirty = new Set<string>();
   private timer: ReturnType<typeof setTimeout> | undefined;
+  private narration: NarrationCache | undefined;
   private readonly flushMs: number;
   private readonly maxEvents: number;
   private readonly log: NonNullable<EngineOptions['log']>;
@@ -70,6 +74,31 @@ export class Engine {
       throw new Error(`Connector "${connector.id}" is already registered`);
     this.connectors.set(connector.id, connector);
     return this;
+  }
+
+  /** Sets, or with nothing removes, who explains scenes in plain words. */
+  narrateWith(narrator: Narrator | undefined): this {
+    this.narration = narrator ? new NarrationCache(narrator) : undefined;
+    return this;
+  }
+
+  /** Whether explanations are available at all, so an interface can skip asking. */
+  get narrates(): boolean {
+    return this.narration !== undefined;
+  }
+
+  /**
+   * An explanation of one beat for a person, in their language. Asked for
+   * when the beat is looked at, never ahead of time, and remembered after.
+   */
+  async narrate(sessionId: string, beatId: string, locale: Locale): Promise<Narration | undefined> {
+    if (!this.narration) return undefined;
+    const beat = this.sessions
+      .get(sessionId)
+      ?.builder.snapshot()
+      .beats.find((candidate) => candidate.id === beatId);
+    const request = beat && narrationRequest(beat, locale);
+    return request ? this.narration.get(request) : undefined;
   }
 
   async start(): Promise<void> {

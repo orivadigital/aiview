@@ -1,9 +1,10 @@
 import { formatPhrase } from '@aiview/engine';
 import { type Command, LENSES, type SessionView } from '@aiview/protocol';
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { ApprovalCard } from './Approval';
 import { BeatRow } from './Beat';
 import type { AiviewClient } from './client';
+import { type Narrate, NarrateContext } from './narration';
 import { useAiview } from './store';
 import { t } from './strings';
 
@@ -12,6 +13,14 @@ export function Stage({ client }: { client: AiviewClient }) {
   const past = useAiview((s) => s.past);
   const setPast = useAiview((s) => s.setPast);
   const locale = useAiview((s) => s.locale);
+  const sessionId = live?.id;
+  const narrate = useMemo<Narrate | undefined>(
+    () =>
+      client.narrate && sessionId
+        ? (beatId) => client.narrate!(sessionId, beatId, locale)
+        : undefined,
+    [client, sessionId, locale],
+  );
 
   if (!live) {
     return (
@@ -32,7 +41,9 @@ export function Stage({ client }: { client: AiviewClient }) {
   return (
     <main className="av-stage" key={live.id}>
       <Header session={session} isPast={past !== undefined} />
-      <Stream session={session} follow={past === undefined} />
+      <NarrateContext value={narrate}>
+        <Stream session={session} follow={past === undefined} />
+      </NarrateContext>
       {!past &&
         live.approvals.map((approval) => (
           <ApprovalCard

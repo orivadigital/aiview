@@ -82,6 +82,8 @@ A few notes on that table, to be fair:
 
 "What that file is for" comes from conventions, not from a model: a `route.ts` under `app/api/newsletter` is "an address of the app: /api/newsletter" no matter which agent wrote it. No extra AI calls, no extra cost.
 
+For what the code actually _does_, what each test checks, and the agent's thinking in your own language, AIView can ask a model you choose (a light one by default, or one running on your machine). That part is optional and is described in [docs/narrator.md](docs/narrator.md); the demo shows it with a scripted stand-in.
+
 **A calm history of what it did.** Five files read in a row become "Read 5 files". A failed test run is marked as failed, whatever the agent says about it afterwards.
 
 **Three levels of detail, one switch.**

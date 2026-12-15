@@ -167,7 +167,13 @@ describe('test runs', () => {
     expect(result.cases).toEqual([
       { name: 'src/a.test.ts', status: 'pass', count: 2 },
       { name: 'adds', file: 'src/b.test.ts', status: 'pass' },
-      { name: 'subtracts', file: 'src/b.test.ts', status: 'fail', message: 'expected 1 to be 2' },
+      {
+        name: 'subtracts',
+        file: 'src/b.test.ts',
+        status: 'fail',
+        message: 'expected 1 to be 2',
+        reason: { key: 'fail.expected', params: { got: '1', want: '2' } },
+      },
     ]);
   });
 
