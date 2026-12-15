@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@aiview/engine": "workspace:*",
+    "@aiview/narrator": "workspace:*",
     "@aiview/protocol": "workspace:*",
     "zustand": "^5.1.0"
   },

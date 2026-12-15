@@ -13,7 +13,7 @@ import type {
 } from '@aiview/protocol';
 import { type CSSProperties, memo, type ReactNode, useState } from 'react';
 import { highlight } from './highlight';
-import type { Told } from './narration';
+import { AskToExplain, type Told } from './narration';
 import { t } from './strings';
 
 interface Props<S extends Scene = Scene> {
@@ -162,10 +162,13 @@ function Explained({
   locale: Locale;
   title: 'told.code' | 'told.tests';
 }) {
-  if (!told.narration && !told.explaining) return null;
+  if (!told.narration && !told.explaining) return <AskToExplain told={told} locale={locale} />;
   return (
     <div className="av-told" data-explaining={told.explaining || undefined}>
-      <span className="av-told-title">{t(locale, told.narration ? title : 'told.wait')}</span>
+      <span className="av-told-title">
+        {t(locale, told.explaining ? 'told.wait' : title)}
+        <AskToExplain told={told} locale={locale} />
+      </span>
       {told.narration && <p key={told.narration.summary}>{told.narration.summary}</p>}
     </div>
   );

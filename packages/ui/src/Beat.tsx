@@ -1,7 +1,7 @@
 import { formatPhrase, formatRiskReason, type Locale } from '@aiview/engine';
 import type { Beat, Lens } from '@aiview/protocol';
-import { memo } from 'react';
-import { useNarration } from './narration';
+import { memo, useRef } from 'react';
+import { AskToExplain, useNarration } from './narration';
 import { SceneView } from './Scene';
 import { t } from './strings';
 
@@ -20,7 +20,8 @@ const time = (ts: number, locale: Locale) =>
 
 /** One thing the agent did. Shows more of itself as the lens gets closer. */
 export const BeatRow = memo(function BeatRow({ beat, lens, locale }: Props) {
-  const told = useNarration(beat);
+  const row = useRef<HTMLLIElement>(null);
+  const told = useNarration(beat, row);
   if (beat.actor === 'you') {
     return (
       <li className="av-beat av-asked">
@@ -57,6 +58,7 @@ export const BeatRow = memo(function BeatRow({ beat, lens, locale }: Props) {
 
   return (
     <li
+      ref={row}
       className="av-beat"
       data-status={beat.status}
       data-tier={beat.risk.tier}
@@ -82,6 +84,7 @@ export const BeatRow = memo(function BeatRow({ beat, lens, locale }: Props) {
             {lens !== 'explorer' && told.narration && beat.text && (
               <p className="av-original">{beat.text}</p>
             )}
+            <AskToExplain told={told} locale={locale} />
           </blockquote>
         )}
 

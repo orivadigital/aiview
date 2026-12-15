@@ -23,34 +23,60 @@ A request is one of three things, each with the language of the person looking:
 
 - **Optional.** With no narrator, AIView shows what rules alone can say and leaves the agent's words in the language the agent used. Nothing breaks.
 - **Asked for when looked at.** An explanation is requested when its scene is on screen and the action has finished, never ahead of time and never for actions still running.
+- **Or when asked.** Every code scene, test run and thought has an **Explain** button, and an explained one has **Explain more**.
 - **Paid for once.** Answers are cached by the exact request, so the same file in the same language is never explained twice.
 - **Not part of the log.** Explanations are not events. The session log stays a faithful record of what the agent did; narration is a reading aid on top of it.
 - **Set apart.** Narrated text sits in its own tinted block, apart from what the rules and the log say.
 
 ## Which model
 
-Explaining a short snippet in three or four sentences is small work that happens dozens of times per session and has to arrive while the person is still looking. So:
+Explaining a short snippet in three or four sentences is small work that happens dozens of times per session and has to arrive while the person is still looking. So the person's own AI is used, with:
 
-- **Default: the provider's light model**, at low reasoning effort.
-- **On request ("explain this better"): the next tier up.**
-- The person can change either in settings.
+- **The provider's light model by default**, with reasoning switched off where the provider allows it.
+- **The next tier up only on "Explain more".**
+- Either can be changed in settings.
 
-Planned defaults per provider. The model names below were collected from third-party listings in December 2026 and **must be checked against each provider's own documentation when its narrator is written**; they are a plan, not code.
+| Provider      | Quick explanation               | "Explain more"                     | How reasoning is kept down  |
+| ------------- | ------------------------------- | ---------------------------------- | --------------------------- |
+| Anthropic     | `claude-haiku-5-5`              | `claude-sonnet-5-5`                | thinking off, effort `low`  |
+| OpenAI        | `gpt-6-luna`                    | `gpt-6.1-terra`                    | `reasoning_effort: none`    |
+| Google Gemini | `gemini-4-hydrogen`, effort low | `gemini-4-hydrogen`, effort medium | cannot be switched off      |
+| xAI Grok      | `grok-4.3`                      | `grok-4.7`                         | `none` on 4.3, `low` on 4.7 |
+| DeepSeek      | `deepseek-flash`                | `deepseek-v4-pro`                  | `thinking: disabled`        |
+| Local         | the model the person runs       | the same                           | up to the model             |
 
-| Provider  | Default (light)                 | On request                       |
-| --------- | ------------------------------- | -------------------------------- |
-| Anthropic | Claude Haiku 5.5                | Claude Sonnet 5.5                |
-| Google    | Gemini 4 Hydrogen, effort low   | Gemini 4 Hydrogen, effort medium |
-| OpenAI    | GPT-6 Luna                      | GPT-6.1 Terra                    |
-| xAI       | Grok 4.3                        | Grok 4.7                         |
-| DeepSeek  | DeepSeek Flash                  | DeepSeek V4 Pro                  |
-| Local     | whichever model the person runs | the same                         |
+Gemini has no light and middle pair: Hydrogen sits between the two, so one model is used at two effort levels.
 
-Google has no pair that maps onto "light" and "middle": Hydrogen sits between the two, so the same model is used at two effort levels.
+Model names and reasoning switches were read from each provider's own documentation in December 2026. `gemini-4-hydrogen` is the exception: the name appears on Google's developer forum, not yet on the documentation pages read. The settings screen has a **Test** button that asks the provider which models the key offers and says so when a chosen name is not among them.
+
+Anthropic is called through its official SDK. The other providers and local servers (Ollama, LM Studio, llama.cpp) all accept the chat-completions format, so one small client covers them.
+
+## Keeping it cheap
+
+Explanations are paid for with the person's tokens, so every part of the path is built to spend few:
+
+| Rule                   | What it does                                                                                                                                                                                                             |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Only what is looked at | A scene is explained after it has been on screen for half a second and its action has finished. Scrolling past costs nothing.                                                                                            |
+| Only what is worth it  | Unasked, AIView explains new or changed code of a few lines, test runs with failures, and longer thoughts. Config files, reads, tiny edits, all-green test runs and one-line thoughts wait behind an **Explain** button. |
+| Lean input             | At most 60 lines of code, 12 tests (failures first) or 1,200 characters of thought are sent, with long lines cut. "Explain more" raises these.                                                                           |
+| Short output           | Answers use one-letter JSON keys and are capped at 140 to 380 tokens depending on the kind.                                                                                                                              |
+| Never twice            | Answers are kept on disk by a fingerprint of the exact request and model. Reopening the app, or a second agent writing the same file, costs nothing.                                                                     |
+| Two at a time          | At most two requests are in flight.                                                                                                                                                                                      |
+| A daily allowance      | 200,000 tokens a day by default (50k and 1M are the other choices). When it is spent, unasked explanations stop until the next day; **Explain** still works.                                                             |
+| Backing off            | A refused key or unknown model stops unasked requests until settings change. A rate limit pauses them for a minute.                                                                                                      |
+
+The settings screen shows today's tokens, requests, and how many explanations were reused for free. A person can also choose "Only when I ask", and then nothing is sent until they press **Explain**.
+
+Prompt caching is not used: the fixed part of the prompt is about a hundred tokens, below every provider's minimum for a cached prefix.
+
+## Where the key lives
+
+In the desktop app the key is pasted once and goes straight to the system keychain (Keychain on macOS, Credential Manager on Windows, Secret Service on Linux). It is never stored in the window and never handed back to it. Requests to a provider are made by the native side, which adds the key and refuses any address that is not that provider's own host over HTTPS; a local model must be on this computer and gets no key. Redirects are not followed.
 
 ## What exists today
 
-The interface, the cache, the request shapes, and the place explanations appear in the scenes. The demo ships a scripted narrator that knows the demo's own files by heart and makes no network calls. Narrators that call a real provider or a local model are not written yet.
+All of the above, plus a scripted narrator for the demo that knows the demo's files by heart and makes no network calls. Provider calls are tested against recorded response shapes, not against live accounts.
 
 ## Privacy
 

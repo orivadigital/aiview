@@ -184,6 +184,23 @@ describe('narration', () => {
     expect(await engine.narrate(id, view.beats.at(-1)!.id, 'en')).toBeUndefined();
   });
 
+  it('leaves what the narrator does not want until a person asks', async () => {
+    const { engine, view, id } = run([
+      ...tool('Write', 'write', { file_path: 'a.ts', content: 'x' }),
+    ]);
+    const { asked, narrator } = counting();
+    engine.narrateWith({ ...narrator, wants: () => false });
+    const code = view.beats.at(-1)!.id;
+    expect(await engine.narrate(id, code, 'en')).toBeUndefined();
+    expect(asked).toHaveLength(0);
+    expect((await engine.narrate(id, code, 'en', { asked: true }))?.summary).toBe('code in en');
+    // Once paid for, it is shown without asking again.
+    expect((await engine.narrate(id, code, 'en'))?.summary).toBe('code in en');
+    // The fuller explanation is its own request.
+    await engine.narrate(id, code, 'en', { asked: true, depth: 'deep' });
+    expect(asked.map((request) => request.depth)).toEqual([undefined, 'deep']);
+  });
+
   it('never hands a file of secrets to the narrator', async () => {
     const { engine, view, id } = run(
       tool('Write', 'write', { file_path: '.env', content: 'KEY=1' }),

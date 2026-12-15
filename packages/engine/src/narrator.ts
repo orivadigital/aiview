@@ -2,8 +2,11 @@ import type { Beat, CodeLine, CodeScene, Narration, TestCase } from '@aiview/pro
 import type { Locale } from './phrases';
 import { isSecretPath } from './risk';
 
+/** `deep` is the fuller explanation a person asks for by hand; absent means the quick one. */
+export type NarrationDepth = 'deep';
+
 /** What a narrator is asked to explain. Everything it needs is in the request. */
-export type NarrationRequest =
+export type NarrationRequest = (
   | {
       kind: 'code';
       locale: Locale;
@@ -13,7 +16,15 @@ export type NarrationRequest =
       lines: CodeLine[];
     }
   | { kind: 'tests'; locale: Locale; cases: TestCase[] }
-  | { kind: 'thought'; locale: Locale; text: string };
+  | { kind: 'thought'; locale: Locale; text: string }
+) & { depth?: NarrationDepth };
+
+/** How an explanation was asked for. */
+export interface NarrationAsk {
+  /** The person asked by hand. Then it is given even where it would not be offered unasked. */
+  asked?: boolean;
+  depth?: NarrationDepth;
+}
 
 /**
  * Something that can explain code, test runs and thoughts to a person in their
@@ -26,10 +37,25 @@ export type NarrationRequest =
 export interface Narrator {
   id: string;
   explain(request: NarrationRequest): Promise<Narration | undefined>;
+  /**
+   * Whether this is worth explaining without being asked. A narrator that
+   * costs the person money says no to what is trivial or over their budget.
+   * Without it, everything looked at is explained.
+   */
+  wants?(request: NarrationRequest): boolean | Promise<boolean>;
 }
 
 /** The request for a beat, or nothing when there is nothing worth explaining. */
-export function narrationRequest(beat: Beat, locale: Locale): NarrationRequest | undefined {
+export function narrationRequest(
+  beat: Beat,
+  locale: Locale,
+  depth?: NarrationDepth,
+): NarrationRequest | undefined {
+  const request = plainRequest(beat, locale);
+  return request && depth ? { ...request, depth } : request;
+}
+
+function plainRequest(beat: Beat, locale: Locale): NarrationRequest | undefined {
   if (beat.status === 'running' || beat.status === 'waiting') return undefined;
   if (beat.kind === 'thinking' && beat.text) return { kind: 'thought', locale, text: beat.text };
   const scene = beat.scene;
@@ -55,10 +81,18 @@ export class NarrationCache {
 
   constructor(private readonly narrator: Narrator) {}
 
-  get(request: NarrationRequest): Promise<Narration | undefined> {
+  /**
+   * The answer to a request. One nobody asked for by hand goes through only
+   * if the narrator wants it, unless it was already answered.
+   */
+  async get(request: NarrationRequest, asked = true): Promise<Narration | undefined> {
     const key = JSON.stringify(request);
     const known = this.answers.get(key);
     if (known) return known;
+    if (!asked && this.narrator.wants && !(await this.narrator.wants(request))) return undefined;
+    // Two looks at the same thing while `wants` was deciding share one answer.
+    const meanwhile = this.answers.get(key);
+    if (meanwhile) return meanwhile;
     const answer = this.narrator.explain(request).catch(() => {
       // A failed explanation is not remembered: the next look tries again.
       this.answers.delete(key);

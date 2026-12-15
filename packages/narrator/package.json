@@ -1,0 +1,23 @@
+{
+  "name": "@aiview/narrator",
+  "version": "0.0.0",
+  "description": "Explains what an agent did in plain words, using the person's own AI and as few tokens as it can.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "src"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@aiview/engine": "workspace:*",
+    "@aiview/protocol": "workspace:*",
+    "@anthropic-ai/sdk": "^1.21.0"
+  }
+}
