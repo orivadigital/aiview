@@ -84,6 +84,23 @@ A few notes on that table, to be fair:
 
 For what the code actually _does_, what each test checks, and the agent's thinking in your own language, AIView can ask your own AI: Anthropic, OpenAI, Google Gemini, xAI Grok, DeepSeek, or a model running on your machine. It uses the provider's light model, explains only what is on your screen and worth explaining, never explains the same thing twice, and stops at a daily token allowance you set. Your key stays in the system keychain. That part is optional and is described in [docs/narrator.md](docs/narrator.md); the demo shows it with a scripted stand-in.
 
+**The bigger picture, when there is one.** Tabs appear next to the live view only when the session has something to put in them:
+
+| Stage             | Answers                                                 |
+| ----------------- | ------------------------------------------------------- |
+| Plan              | How far along is it, and what was done under each step? |
+| App map           | Which pages, addresses, data and logic did it build?    |
+| Research          | Which sources did each answer come from?                |
+| Data              | Which tables and fields exist now?                      |
+| Automations       | What runs on its own, and when?                         |
+| Look, Media, Game | What does it look like, and what was made?              |
+| Safety            | What left your computer, cost money or touched secrets? |
+| Crew              | Which helpers are working in parallel, and on what?     |
+
+With several agents connected, **All agents** puts every one of them on a single screen. More in [docs/stages.md](docs/stages.md).
+
+**In your language.** English, Portuguese, Spanish, French, German and Chinese.
+
 **A calm history of what it did.** Five files read in a row become "Read 5 files". A failed test run is marked as failed, whatever the agent says about it afterwards.
 
 **Three levels of detail, one switch.**
@@ -136,6 +153,8 @@ pnpm dev          # the desktop app
 pnpm dev:web      # or just the interface in a browser, with demo agents
 ```
 
+Prefer to stay in your editor? [`apps/vscode`](apps/vscode) shows the same interface in a VS Code panel.
+
 Start Claude Code, Codex, Gemini CLI or Grok Build anywhere on your computer and it appears in AIView. To see the built-in demo agents instead, open `http://127.0.0.1:1420/?demo` after `pnpm dev:web`.
 
 ## How it works
@@ -150,7 +169,7 @@ flowchart LR
 
 - **Connectors** observe one kind of agent and report what it does in a small shared vocabulary.
 - **The engine** turns those events into something a person can follow. It uses fixed rules, not a language model, so it is instant, free, and cannot be talked into anything.
-- **The interface** is the same in the desktop app and, later, in the IDE extension.
+- **The interface** is the same in the desktop app and in the VS Code extension.
 
 The desktop app is a thin Rust shell (Tauri): a few megabytes, light on memory, comfortable to leave open all day. More in [docs/architecture.md](docs/architecture.md).
 
@@ -165,6 +184,7 @@ The desktop app is a thin Rust shell (Tauri): a few megabytes, light on memory, 
 | [`@aiview/narrator`](packages/narrator)                           | Plain-word explanations, cheaply   |
 | [`@aiview/ui`](packages/ui)                                       | The interface                      |
 | [`apps/desktop`](apps/desktop)                                    | The desktop app                    |
+| [`apps/vscode`](apps/vscode)                                      | The VS Code extension              |
 
 ## Roadmap
 
@@ -172,8 +192,9 @@ The desktop app is a thin Rust shell (Tauri): a few megabytes, light on memory, 
 - [x] **Engine.** Sessions that survive a restart, every action as a scene, explanations in plain words from your own AI or a local model.
 - [x] **Control.** Pause, allow and deny from AIView, graded by risk, through Claude Code's hooks. See [docs/control.md](docs/control.md). Editing an action before allowing it comes later.
 - [x] **Connectors.** Codex, Gemini CLI, Grok Build and ACP logs, next to Claude Code. See [docs/connectors.md](docs/connectors.md). Still to come: Antigravity, AG-UI, OpenTelemetry, an MCP proxy.
-- [ ] **Stages.** Purpose-built views that appear on their own: a live map of your app's backend, a research evidence map, plans, data, design, media, games, security, and a control room for many agents.
-- [ ] **Launch.** Signed installers, auto-update, website, plugin gallery.
+- [x] **Stages.** Ten views that appear on their own (plan, app map, research, data, automations, look, media, game, safety, crew) and a control room for many agents. See [docs/stages.md](docs/stages.md).
+- [x] **Everywhere.** Six languages, and a VS Code extension on the same engine and interface.
+- [ ] **Launch.** First tagged release with installers, then signed installers, auto-update, website, approvals for agents other than Claude Code, plugin gallery.
 
 ## Contributing
 

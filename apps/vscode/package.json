@@ -1,0 +1,53 @@
+{
+  "name": "aiview-vscode",
+  "displayName": "AIView",
+  "version": "0.0.0",
+  "private": true,
+  "description": "See what your AI agents are doing, in plain words, without leaving the editor.",
+  "license": "MIT",
+  "publisher": "aiview",
+  "type": "module",
+  "main": "./dist/extension.cjs",
+  "engines": {
+    "vscode": "^1.96.0"
+  },
+  "categories": [
+    "AI",
+    "Visualization"
+  ],
+  "activationEvents": [],
+  "contributes": {
+    "commands": [
+      {
+        "command": "aiview.open",
+        "title": "Open",
+        "category": "AIView"
+      }
+    ]
+  },
+  "scripts": {
+    "build": "vite build && vite build --config vite.host.config.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@aiview/connector-acp": "workspace:*",
+    "@aiview/connector-claude-code": "workspace:*",
+    "@aiview/connector-codex": "workspace:*",
+    "@aiview/connector-gemini": "workspace:*",
+    "@aiview/engine": "workspace:*",
+    "@aiview/protocol": "workspace:*",
+    "@aiview/ui": "workspace:*",
+    "@fontsource-variable/inter": "^5.3.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/vscode": "^1.96.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "vite": "^8.4.3"
+  }
+}

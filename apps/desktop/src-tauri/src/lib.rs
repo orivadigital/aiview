@@ -14,6 +14,22 @@ mod store;
 mod tail;
 mod watch;
 
+/// Opens a web address the person clicked in their own browser.
+///
+/// Addresses come out of agent transcripts, so only plain web links pass:
+/// nothing that could start a program or open a file on this machine.
+#[tauri::command]
+fn open_link(url: String) -> Result<(), String> {
+    let link = web_link(&url).ok_or("not a web link")?;
+    tauri_plugin_opener::open_url(link.as_str(), None::<&str>).map_err(|e| e.to_string())
+}
+
+fn web_link(text: &str) -> Option<url::Url> {
+    let link = url::Url::parse(text).ok()?;
+    let web = matches!(link.scheme(), "http" | "https");
+    (web && link.host_str().is_some()).then_some(link)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -26,6 +42,7 @@ pub fn run() {
                 .expect("HTTP client"),
         )
         .invoke_handler(tauri::generate_handler![
+            open_link,
             watch::watch,
             store::store_append,
             store::store_reset,
@@ -45,4 +62,26 @@ pub fn run() {
         })
         .run(tauri::generate_context!())
         .expect("AIView failed to start");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::web_link;
+
+    #[test]
+    fn only_web_links_are_opened() {
+        assert!(web_link("https://example.com/a?b=1").is_some());
+        assert!(web_link("http://localhost:3000").is_some());
+        for bad in [
+            "file:///etc/passwd",
+            "javascript:alert(1)",
+            "ms-settings:privacy",
+            "calc.exe",
+            "/usr/bin/open",
+            "https://",
+            "",
+        ] {
+            assert!(web_link(bad).is_none(), "{bad}");
+        }
+    }
 }

@@ -10,7 +10,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { askBeforeRisky, nativeControl, previewControl } from './control';
 import { narratorDesk, nativeKeys } from './narrator';
-import { inTauri, nativeFiles, nativeLines } from './native';
+import { inTauri, nativeFiles, nativeLines, openLink } from './native';
 import { previewKeys } from './preview';
 import { nativeStore, restoreSessions } from './store';
 
@@ -22,8 +22,8 @@ const engine = new Engine({
 });
 
 if (inTauri()) {
-  // The app window is not a browser. Until links are handed to the system one, show them as text.
-  setLinkOpener(undefined);
+  // The app window is not a browser: a link the person clicks opens in their own.
+  setLinkOpener(openLink);
 }
 // Real agents: the Rust side follows their transcripts and hands us the lines. Once the person
 // connects Claude Code in Settings, its hooks also let them pause it and answer for it from here.
