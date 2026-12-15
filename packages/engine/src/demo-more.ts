@@ -550,7 +550,10 @@ export const MORE_SCRIPTS: Script[] = [
           kind: 'write',
           input: {
             file_path: `${help}/docs/orders.md`,
-            content: page('Your orders', 'Find every order under Account, with where it is right now.'),
+            content: page(
+              'Your orders',
+              'Find every order under Account, with where it is right now.',
+            ),
           },
           takes: 500,
           agentId: 'orders',

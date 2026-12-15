@@ -34,6 +34,8 @@ export function Sidebar({ onSettings, trouble }: Props) {
   const sessions = useAiview((s) => s.sessions);
   const selected = useAiview((s) => s.selected);
   const select = useAiview((s) => s.select);
+  const overview = useAiview((s) => s.overview);
+  const showOverview = useAiview((s) => s.showOverview);
   const locale = useAiview((s) => s.locale);
   const theme = useAiview((s) => s.theme);
   const setTheme = useAiview((s) => s.setTheme);
@@ -44,7 +46,7 @@ export function Sidebar({ onSettings, trouble }: Props) {
     <AgentRow
       key={session.id}
       session={session}
-      active={session.id === selected}
+      active={!overview && session.id === selected}
       onSelect={() => select(session.id)}
     />
   );
@@ -56,6 +58,23 @@ export function Sidebar({ onSettings, trouble }: Props) {
         <span>AIView</span>
       </div>
       <nav className="av-agents" aria-label={t(locale, 'agents')}>
+        {sessions.length > 1 && (
+          <button
+            type="button"
+            className="av-all"
+            data-active={overview}
+            aria-current={overview ? 'true' : undefined}
+            onClick={showOverview}
+          >
+            <span className="av-all-mark" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+              <i />
+            </span>
+            {t(locale, 'overview.open')}
+          </button>
+        )}
         {sessions.filter(isCurrent).map(row)}
         {earlier.length > 0 && <span className="av-earlier">{t(locale, 'earlier')}</span>}
         {earlier.map(row)}

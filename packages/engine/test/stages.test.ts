@@ -8,7 +8,11 @@ async function play(): Promise<Map<string, Stage[]>> {
   engine.subscribe(() => {
     for (const session of engine.list()) {
       for (const approval of engine.view(session.id)?.approvals ?? [])
-        void engine.command({ type: 'approve', sessionId: session.id, approvalId: approval.approvalId });
+        void engine.command({
+          type: 'approve',
+          sessionId: session.id,
+          approvalId: approval.approvalId,
+        });
     }
   });
   await engine.start();
@@ -68,8 +72,16 @@ describe('stages', async () => {
     expect(bakery.tables.map((table) => table.name)).toEqual(['customers', 'orders']);
     expect(bakery.tables[1]!.columns[2]).toEqual({ name: 'total', kind: 'numeric(10, 2)' });
     expect(bakery.actions[0]).toMatchObject({ kind: 'read', table: 'orders' });
-    expect(tablesIn('CREATE TABLE IF NOT EXISTS "users" (id serial PRIMARY KEY, name text);')).toEqual([
-      { name: 'users', columns: [{ name: 'id', kind: 'serial', key: true }, { name: 'name', kind: 'text' }] },
+    expect(
+      tablesIn('CREATE TABLE IF NOT EXISTS "users" (id serial PRIMARY KEY, name text);'),
+    ).toEqual([
+      {
+        name: 'users',
+        columns: [
+          { name: 'id', kind: 'serial', key: true },
+          { name: 'name', kind: 'text' },
+        ],
+      },
     ]);
   });
 
@@ -81,10 +93,9 @@ describe('stages', async () => {
       touch: 'new',
     });
     expect(flow.steps).toContain("Count last week's orders");
-    expect(readWorkflow('on: [push, pull_request]\njobs:\n  a:\n    steps:\n      - run: make').triggers).toEqual([
-      { kind: 'push' },
-      { kind: 'pull_request' },
-    ]);
+    expect(
+      readWorkflow('on: [push, pull_request]\njobs:\n  a:\n    steps:\n      - run: make').triggers,
+    ).toEqual([{ kind: 'push' }, { kind: 'pull_request' }]);
   });
 
   it('collect the colours and type a design is made of', () => {
@@ -116,7 +127,14 @@ describe('stages', async () => {
 
   it('put an agent and its helpers side by side', () => {
     const crew = pick(all.get('help-center'), 'crew')!;
-    expect(crew.members.map((member) => member.label)).toEqual([undefined, 'Orders', 'Refunds', 'Shipping']);
-    expect(crew.members.slice(1).every((member) => member.status === 'done' && member.actions === 2)).toBe(true);
+    expect(crew.members.map((member) => member.label)).toEqual([
+      undefined,
+      'Orders',
+      'Refunds',
+      'Shipping',
+    ]);
+    expect(
+      crew.members.slice(1).every((member) => member.status === 'done' && member.actions === 2),
+    ).toBe(true);
   });
 });

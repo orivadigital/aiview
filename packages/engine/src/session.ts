@@ -1,4 +1,3 @@
-import { buildStages } from './stages';
 import {
   type AgentEvent,
   type Beat,
@@ -14,6 +13,7 @@ import {
 import { basename, clip, describeTool, mergedPhrase } from './describe';
 import { assessRisk } from './risk';
 import { settleScene, startScene, updateScene } from './scene';
+import { buildStages } from './stages';
 
 /** Identical action→result pairs in a row before a session is called stuck. */
 export const STUCK_AFTER = 4;

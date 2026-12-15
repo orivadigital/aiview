@@ -14,6 +14,9 @@ interface State {
   locale: Locale;
   /** When set, the stage shows the selected session as it was at this moment. */
   past: SessionView | undefined;
+  /** Every agent at once, instead of one up close. */
+  overview: boolean;
+  showOverview(): void;
   select(id: string): void;
   setLens(lens: Lens): void;
   setTheme(theme: Theme): void;
@@ -49,7 +52,9 @@ export const useAiview = create<State>((set) => ({
   theme: saved('theme', ['system', 'light', 'dark'], 'system'),
   locale: saved('locale', ['en', 'pt-BR'], systemLocale()),
   past: undefined,
-  select: (selected) => set({ selected, past: undefined }),
+  overview: false,
+  showOverview: () => set({ overview: true, past: undefined }),
+  select: (selected) => set({ selected, past: undefined, overview: false }),
   setLens: (lens) => {
     save('lens', lens);
     set({ lens });

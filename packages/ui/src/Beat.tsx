@@ -24,7 +24,7 @@ export const BeatRow = memo(function BeatRow({ beat, lens, locale }: Props) {
   const told = useNarration(beat, row);
   if (beat.actor === 'you') {
     return (
-      <li className="av-beat av-asked">
+      <li className="av-beat av-asked" data-beat={beat.id}>
         <span className="av-eyebrow">{formatPhrase(beat.phrase, locale)}</span>
         <p>{beat.text}</p>
       </li>
@@ -60,6 +60,7 @@ export const BeatRow = memo(function BeatRow({ beat, lens, locale }: Props) {
     <li
       ref={row}
       className="av-beat"
+      data-beat={beat.id}
       data-status={beat.status}
       data-tier={beat.risk.tier}
       data-helper={beat.agentId ? '' : undefined}

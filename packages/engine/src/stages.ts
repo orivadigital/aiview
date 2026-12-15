@@ -220,9 +220,7 @@ function research(beats: Beat[]): ResearchStage | undefined {
   const found = all.reduce((sum, source) => sum + source.pages.length, 0);
   if (questions.length + read < 2) return undefined;
   // Sources the agent actually read come first.
-  all.sort(
-    (a, b) => b.pages.filter((p) => p.read).length - a.pages.filter((p) => p.read).length,
-  );
+  all.sort((a, b) => b.pages.filter((p) => p.read).length - a.pages.filter((p) => p.read).length);
   return {
     type: 'research',
     questions: questions.slice(-8),
@@ -261,7 +259,8 @@ function plan(beats: Beat[]): PlanStage | undefined {
 
 // ── Data ─────────────────────────────────────────────────────────────────────
 
-const SQL_TABLE = /create\s+table\s+(?:if\s+not\s+exists\s+)?["`[]?([A-Za-z_][\w.]*)["`\]]?\s*\(([\s\S]*?)\)\s*;/gi;
+const SQL_TABLE =
+  /create\s+table\s+(?:if\s+not\s+exists\s+)?["`[]?([A-Za-z_][\w.]*)["`\]]?\s*\(([\s\S]*?)\)\s*;/gi;
 const PRISMA_MODEL = /^\s*model\s+([A-Za-z_]\w*)\s*\{([\s\S]*?)^\s*\}/gm;
 
 /** The tables a piece of schema text defines, in SQL or in Prisma's language. */
@@ -296,7 +295,9 @@ export function tablesIn(text: string): { name: string; columns: DataColumn[] }[
     }
     pieces.push(current);
     for (const piece of pieces) {
-      const column = /^\s*["`[]?([A-Za-z_]\w*)["`\]]?\s+([A-Za-z]+(?:\s*\([^)]*\))?)(.*)$/s.exec(piece);
+      const column = /^\s*["`[]?([A-Za-z_]\w*)["`\]]?\s+([A-Za-z]+(?:\s*\([^)]*\))?)(.*)$/s.exec(
+        piece,
+      );
       if (!column || /^(primary|foreign|unique|constraint|check|key|index)$/i.test(column[1]!))
         continue;
       columns.push({
@@ -318,7 +319,10 @@ const SQL_STATEMENT =
 function data(beats: Beat[], files: FileSeen[]): DataStage | undefined {
   const tables = new Map<string, DataTable>();
   for (const file of files) {
-    if (!/^role\.(schema|migration|sql)$/.test(file.role.key) && !/^(sql|prisma)$/.test(file.language))
+    if (
+      !/^role\.(schema|migration|sql)$/.test(file.role.key) &&
+      !/^(sql|prisma)$/.test(file.language)
+    )
       continue;
     // What was read is the whole schema; what was written may be only the new part of it.
     for (const [text, touch] of [
@@ -374,12 +378,14 @@ export function readWorkflow(text: string): Pick<AutomationFlow, 'name' | 'trigg
   const triggers: AutomationFlow['triggers'] = [];
   const on = /^["']?on["']?:\s*(.*)$/m.exec(text);
   const block = on
-    ? `${on[1]}\n${text
-        .slice(on.index + on[0].length)
-        .split('\n')
-        .slice(1)
-        .join('\n')
-        .split(/^\S/m)[0]}`
+    ? `${on[1]}\n${
+        text
+          .slice(on.index + on[0].length)
+          .split('\n')
+          .slice(1)
+          .join('\n')
+          .split(/^\S/m)[0]
+      }`
     : '';
   if (/\bpush\b/.test(block)) triggers.push({ kind: 'push' });
   if (/\bpull_request(_target)?\b/.test(block)) triggers.push({ kind: 'pull_request' });
@@ -389,13 +395,17 @@ export function readWorkflow(text: string): Pick<AutomationFlow, 'name' | 'trigg
   if (/\b(release|issues|issue_comment|workflow_run|repository_dispatch)\b/.test(block))
     triggers.push({ kind: 'event' });
   const steps: string[] = [];
+  const borrowed: string[] = [];
   for (const line of text.split('\n')) {
     const named = /^\s*-\s*name:\s*["']?(.+?)["']?\s*$/.exec(line);
     const run = /^\s*-\s*run:\s*(.+)$/.exec(line);
     const uses = /^\s*-\s*uses:\s*([^@\s]+)/.exec(line);
-    const step = named?.[1] ?? run?.[1] ?? uses?.[1];
+    const step = named?.[1] ?? run?.[1];
     if (step && !/^[|>]/.test(step)) steps.push(step);
+    else if (uses) borrowed.push(uses[1]!);
   }
+  // Ready-made steps (`uses:`) are plumbing; they are listed only when nothing else is.
+  if (steps.length === 0) steps.push(...borrowed);
   return { name, triggers, steps: steps.slice(0, 8) };
 }
 
@@ -431,9 +441,7 @@ function automations(beats: Beat[], files: FileSeen[]): AutomationStage | undefi
     const command = commandOf(inputOf(beat)) ?? '';
     // `(crontab -l; echo "0 8 * * 1 node report.js") | crontab -`
     if (!/\bcrontab\b/.test(command)) continue;
-    for (const line of command.matchAll(
-      /((?:[\d*/,-]+\s+){4}[\d*/,-]+)\s+([^"'\n)]+)/g,
-    ))
+    for (const line of command.matchAll(/((?:[\d*/,-]+\s+){4}[\d*/,-]+)\s+([^"'\n)]+)/g))
       flows.push({
         name: line[2]!.trim(),
         triggers: [{ kind: 'schedule', detail: line[1]!.trim() }],
@@ -447,10 +455,12 @@ function automations(beats: Beat[], files: FileSeen[]): AutomationStage | undefi
 
 // ── Design ───────────────────────────────────────────────────────────────────
 
-const COLOR = /#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b|(?:rgb|hsl|oklch)a?\([^)]{3,40}\)/g;
+const COLOR =
+  /#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b|(?:rgb|hsl|oklch)a?\([^)]{3,40}\)/g;
 const FONT = /font-family:\s*["']?([^"',;}]+)/g;
 const LOOKS = /^role\.(styles|page|page\.plain|layout|component|html|image)$/;
-const GENERIC_FONT = /^(inherit|initial|unset|sans-serif|serif|monospace|system-ui|ui-[a-z-]+|var\(.*)$/i;
+const GENERIC_FONT =
+  /^(inherit|initial|unset|sans-serif|serif|monospace|system-ui|ui-[a-z-]+|var\(.*)$/i;
 
 function design(files: FileSeen[]): DesignStage | undefined {
   const colors = new Map<string, number>();
@@ -458,7 +468,10 @@ function design(files: FileSeen[]): DesignStage | undefined {
   const pieces: DesignStage['pieces'] = [];
   let styled = false;
   for (const file of files) {
-    if (!worked(file) || !LOOKS.test(file.role.key) && !/tailwind\.config|theme\./.test(file.file))
+    if (
+      !worked(file) ||
+      (!LOOKS.test(file.role.key) && !/tailwind\.config|theme\./.test(file.file))
+    )
       continue;
     if (file.role.key === 'role.styles') styled = true;
     for (const match of file.wrote.matchAll(COLOR)) {
@@ -498,7 +511,8 @@ const MEDIA: [MediaItem['kind'], RegExp][] = [
   ['document', /\.(pdf|pptx?|docx?|xlsx?)$/i],
 ];
 const mediaKind = (file: string) => MEDIA.find(([, pattern]) => pattern.test(file))?.[0];
-const MAKERS = /^(ffmpeg|convert|magick|sips|sharp|cwebp|svgo|pngquant|optipng|yt-dlp|say|sox|curl|wget)$/;
+const MAKERS =
+  /^(ffmpeg|convert|magick|sips|sharp|cwebp|svgo|pngquant|optipng|yt-dlp|say|sox|curl|wget)$/;
 
 function media(beats: Beat[], files: FileSeen[]): MediaStage | undefined {
   const items = new Map<string, MediaItem>();
@@ -544,7 +558,10 @@ const ENGINES: [string, RegExp][] = [
   ['Kaplay', /from\s+["'](kaplay|kaboom)["']/],
   ['Bevy', /use\s+bevy::/],
   ['LÖVE', /function\s+love\.(load|update|draw)/],
-  ['Canvas', /requestAnimationFrame\([\s\S]*getContext\(["']2d["']\)|getContext\(["']2d["']\)[\s\S]*requestAnimationFrame\(/],
+  [
+    'Canvas',
+    /requestAnimationFrame\([\s\S]*getContext\(["']2d["']\)|getContext\(["']2d["']\)[\s\S]*requestAnimationFrame\(/,
+  ],
 ];
 
 function game(files: FileSeen[], mediaStage: MediaStage | undefined): GameStage | undefined {
@@ -565,7 +582,9 @@ function game(files: FileSeen[], mediaStage: MediaStage | undefined): GameStage 
         if (!scenes.includes(name)) scenes.push(name);
       } else if (/^[A-Z]/.test(name) && !things.includes(name)) things.push(name);
     }
-    if (/keyboard|keydown|KeyCode|cursors|Input\.Get(Key|Axis)|is_action_pressed|K_[A-Z]+/.test(text))
+    if (
+      /keyboard|keydown|KeyCode|cursors|Input\.Get(Key|Axis)|is_action_pressed|K_[A-Z]+/.test(text)
+    )
       controls.add('keyboard');
     if (/pointerdown|mousedown|onclick|activePointer|MOUSEBUTTON/.test(text)) controls.add('mouse');
     if (/touchstart|touches\b/.test(text)) controls.add('touch');
@@ -578,7 +597,9 @@ function game(files: FileSeen[], mediaStage: MediaStage | undefined): GameStage 
     scenes: scenes.slice(0, 8),
     things: things.slice(0, 12),
     controls: [...controls],
-    assets: mediaStage?.items.filter((item) => item.touch === 'new' || item.touch === 'changed').length ?? 0,
+    assets:
+      mediaStage?.items.filter((item) => item.touch === 'new' || item.touch === 'changed').length ??
+      0,
     beatId,
   };
 }

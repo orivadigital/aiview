@@ -46,7 +46,7 @@ if (inTauri()) {
 }
 // With nothing connected yet, or when asked, show the scripted agents.
 if (!inTauri() || params.has('demo')) {
-  engine.use(new DemoConnector({ speed: Number(params.get('speed')) || 1 }));
+  engine.use(new DemoConnector({ speed: Number(params.get('speed')) || 1, extra: true }));
 }
 
 // Who explains: the person's own AI once they set it up. In the real app its key stays in the
