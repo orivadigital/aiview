@@ -10,8 +10,9 @@ import type {
 type Emit = DistributiveOmit<AgentEventInput, 'sessionId' | 'ts'>;
 
 import type { Connector, ConnectorContext } from './connector';
+import { MORE_SCRIPTS } from './demo-more';
 
-type Step =
+export type Step =
   | { wait: number; emit: Emit }
   | {
       wait: number;
@@ -39,7 +40,7 @@ type Step =
     }
   | { wait: number; blocked: { name: string; kind: ToolKind; input: Record<string, unknown> } };
 
-interface Script {
+export interface Script {
   id: string;
   startAfter: number;
   steps: Step[];
@@ -236,12 +237,44 @@ const SCRIPTS: Script[] = [
         },
       },
       {
+        wait: 300,
+        tool: {
+          name: 'TodoWrite',
+          kind: 'plan',
+          input: {
+            todos: [
+              { content: 'Add a Subscriber table', status: 'completed' },
+              { content: 'Create the signup address', status: 'in_progress' },
+              { content: 'Build the form', status: 'pending' },
+              { content: 'Test it', status: 'pending' },
+            ],
+          },
+          takes: 150,
+        },
+      },
+      {
         wait: 700,
         tool: {
           name: 'Write',
           kind: 'write',
           input: { file_path: `${shop}/app/api/newsletter/route.ts`, content: ROUTE },
           takes: 900,
+        },
+      },
+      {
+        wait: 300,
+        tool: {
+          name: 'TodoWrite',
+          kind: 'plan',
+          input: {
+            todos: [
+              { content: 'Add a Subscriber table', status: 'completed' },
+              { content: 'Create the signup address', status: 'completed' },
+              { content: 'Build the form', status: 'in_progress' },
+              { content: 'Test it', status: 'pending' },
+            ],
+          },
+          takes: 150,
         },
       },
       {
@@ -264,6 +297,22 @@ const SCRIPTS: Script[] = [
             new_string: '      <FeaturedProducts />\n      <NewsletterForm />\n    </main>',
           },
           takes: 600,
+        },
+      },
+      {
+        wait: 300,
+        tool: {
+          name: 'TodoWrite',
+          kind: 'plan',
+          input: {
+            todos: [
+              { content: 'Add a Subscriber table', status: 'completed' },
+              { content: 'Create the signup address', status: 'completed' },
+              { content: 'Build the form', status: 'completed' },
+              { content: 'Test it', status: 'in_progress' },
+            ],
+          },
+          takes: 150,
         },
       },
       {
@@ -308,6 +357,22 @@ const SCRIPTS: Script[] = [
           takes: 2400,
           stream: TESTS_PASSING,
           output: TESTS_PASSING.join(''),
+        },
+      },
+      {
+        wait: 300,
+        tool: {
+          name: 'TodoWrite',
+          kind: 'plan',
+          input: {
+            todos: [
+              { content: 'Add a Subscriber table', status: 'completed' },
+              { content: 'Create the signup address', status: 'completed' },
+              { content: 'Build the form', status: 'completed' },
+              { content: 'Test it', status: 'completed' },
+            ],
+          },
+          takes: 150,
         },
       },
       {
@@ -599,6 +664,8 @@ interface Runner {
 export interface DemoOptions {
   /** 2 plays twice as fast. Tests use a large number. */
   speed?: number;
+  /** Also play the sessions that show the other kinds of work: design, a game, automations, a crew. */
+  extra?: boolean;
   now?: () => number;
 }
 
@@ -614,16 +681,18 @@ export class DemoConnector implements Connector {
   private context: ConnectorContext | undefined;
   private runners: Runner[] = [];
   private readonly speed: number;
+  private readonly scripts: Script[];
   private readonly now: () => number;
 
   constructor(options: DemoOptions = {}) {
     this.speed = options.speed ?? 1;
+    this.scripts = options.extra ? [...SCRIPTS, ...MORE_SCRIPTS] : SCRIPTS;
     this.now = options.now ?? Date.now;
   }
 
   start(context: ConnectorContext): void {
     this.context = context;
-    this.runners = SCRIPTS.map((script) => ({ script, index: 0, paused: false, calls: 0 }));
+    this.runners = this.scripts.map((script) => ({ script, index: 0, paused: false, calls: 0 }));
     for (const runner of this.runners) this.schedule(runner, runner.script.startAfter);
   }
 

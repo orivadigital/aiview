@@ -82,6 +82,58 @@ importers:
         specifier: ^8.4.3
         version: 8.4.3(@types/node@26.6.12)(yaml@2.9.1)
 
+  apps/vscode:
+    dependencies:
+      '@aiview/connector-acp':
+        specifier: workspace:*
+        version: link:../../packages/connector-acp
+      '@aiview/connector-claude-code':
+        specifier: workspace:*
+        version: link:../../packages/connector-claude-code
+      '@aiview/connector-codex':
+        specifier: workspace:*
+        version: link:../../packages/connector-codex
+      '@aiview/connector-gemini':
+        specifier: workspace:*
+        version: link:../../packages/connector-gemini
+      '@aiview/engine':
+        specifier: workspace:*
+        version: link:../../packages/engine
+      '@aiview/protocol':
+        specifier: workspace:*
+        version: link:../../packages/protocol
+      '@aiview/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      '@fontsource-variable/inter':
+        specifier: ^5.3.2
+        version: 5.3.2
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.3.1
+        version: 19.3.1(react@19.3.1)
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.12
+        version: 26.6.12
+      '@types/react':
+        specifier: ^19.3.4
+        version: 19.3.4
+      '@types/react-dom':
+        specifier: ^19.3.0
+        version: 19.3.0(@types/react@19.3.4)
+      '@types/vscode':
+        specifier: ^1.96.0
+        version: 1.150.0
+      '@vitejs/plugin-react':
+        specifier: ^6.3.1
+        version: 6.3.1(vite@8.4.3(@types/node@26.6.12)(yaml@2.9.1))
+      vite:
+        specifier: ^8.4.3
+        version: 8.4.3(@types/node@26.6.12)(yaml@2.9.1)
+
   apps/web:
     devDependencies:
       vite:
@@ -601,6 +653,9 @@ packages:
 
   '@types/react@19.3.4':
     resolution: {integrity: sha512-T+yZThgNTZ3fbdj82vUZZMO8JtHd6YiHXHhd65LkIyi8wrWmc3rMXgQsFM0M7AqNqkr+A0Yvvg9+Do6MlK5GbA==}
+
+  '@types/vscode@1.150.0':
+    resolution: {integrity: sha512-1o/yKUmMS2GUkF7dJbALShRsZT95RmYYhHgv5SVwQOO4k9owlrYprooxuzMd5KqWiUkm4lTZd7URkVu5SbFFOQ==}
 
   '@typescript/typescript-aix-ppc64@7.0.2':
     resolution: {integrity: sha512-MTKKkWB7p/0E9xi1d1tHtZ5PiLkGEMIq88pK2CubZjOsLtYTLqhgIgi6zepFa+9GHZ6h05NMCkQxGKiPXMxXtQ==}
@@ -1457,6 +1512,8 @@ snapshots:
   '@types/react@19.3.4':
     dependencies:
       csstype: 3.2.4
+
+  '@types/vscode@1.150.0': {}
 
   '@typescript/typescript-aix-ppc64@7.0.2':
     optional: true

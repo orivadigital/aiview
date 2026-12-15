@@ -1,10 +1,13 @@
 import { formatPhrase } from '@aiview/engine';
+import type { StageType } from '@aiview/protocol';
 import { type Command, LENSES, type SessionView } from '@aiview/protocol';
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ApprovalCard } from './Approval';
 import { BeatRow } from './Beat';
 import type { AiviewClient } from './client';
 import { type Narrate, NarrateContext } from './narration';
+import { Overview } from './Overview';
+import { StageTabs, StageView } from './Stages';
 import { useAiview } from './store';
 import { t } from './strings';
 
@@ -13,6 +16,11 @@ export function Stage({ client }: { client: AiviewClient }) {
   const past = useAiview((s) => s.past);
   const setPast = useAiview((s) => s.setPast);
   const locale = useAiview((s) => s.locale);
+  const lens = useAiview((s) => s.lens);
+  const overview = useAiview((s) => s.overview);
+  const [tab, setTab] = useState<StageType | 'live'>('live');
+  // The beat the person asked to be shown, from a stage. Counted so the same one can be asked twice.
+  const [focus, setFocus] = useState<{ beatId: string; n: number }>();
   const sessionId = live?.id;
   const narrate = useMemo<Narrate | undefined>(
     () =>
@@ -22,6 +30,7 @@ export function Stage({ client }: { client: AiviewClient }) {
     [client, sessionId, locale],
   );
 
+  if (overview) return <Overview />;
   if (!live) {
     return (
       <main className="av-stage av-empty">
@@ -32,6 +41,12 @@ export function Stage({ client }: { client: AiviewClient }) {
   }
 
   const session = past ?? live;
+  // A stage is there only while the session has something for it.
+  const stage = session.stages.find((candidate) => candidate.type === tab);
+  const jump = (beatId: string) => {
+    setTab('live');
+    setFocus((before) => ({ beatId, n: (before?.n ?? 0) + 1 }));
+  };
   const send = (command: Command) => void client.command(command);
   const goTo = async (seq: number | undefined) => {
     if (seq === undefined || seq >= live.lastSeq) return setPast(undefined);
@@ -41,9 +56,19 @@ export function Stage({ client }: { client: AiviewClient }) {
   return (
     <main className="av-stage" key={live.id}>
       <Header session={session} isPast={past !== undefined} onCommand={send} />
-      <NarrateContext value={narrate}>
-        <Stream session={session} follow={past === undefined} />
-      </NarrateContext>
+      <StageTabs
+        stages={session.stages}
+        current={stage ? stage.type : 'live'}
+        locale={locale}
+        onPick={setTab}
+      />
+      {stage ? (
+        <StageView stage={stage} locale={locale} lens={lens} onJump={jump} />
+      ) : (
+        <NarrateContext value={narrate}>
+          <Stream session={session} follow={past === undefined} focus={focus} />
+        </NarrateContext>
+      )}
       {!past &&
         live.approvals.map((approval) => (
           <ApprovalCard
@@ -141,7 +166,15 @@ function Header({
   );
 }
 
-function Stream({ session, follow }: { session: SessionView; follow: boolean }) {
+function Stream({
+  session,
+  follow,
+  focus,
+}: {
+  session: SessionView;
+  follow: boolean;
+  focus?: { beatId: string; n: number };
+}) {
   const locale = useAiview((s) => s.locale);
   const lens = useAiview((s) => s.lens);
   const scroller = useRef<HTMLDivElement>(null);
@@ -158,6 +191,18 @@ function Stream({ session, follow }: { session: SessionView; follow: boolean }) 
     // Glide for a new beat; jump when a lot arrived at once (opening a long session).
     el.scrollTo({ top: el.scrollHeight, behavior: distance < 400 ? 'smooth' : 'instant' });
   }, [count, last, lens, follow]);
+
+  // Asked for from a stage: bring that moment into view and mark it for a second.
+  useEffect(() => {
+    if (!focus) return;
+    const row = scroller.current?.querySelector(`[data-beat="${CSS.escape(focus.beatId)}"]`);
+    if (!row) return;
+    pinned.current = false;
+    row.scrollIntoView({ block: 'center' });
+    row.setAttribute('data-found', '');
+    const timer = setTimeout(() => row.removeAttribute('data-found'), 1600);
+    return () => clearTimeout(timer);
+  }, [focus]);
 
   // The decision card takes room from the stream when it appears; keep the latest beat in sight.
   useEffect(() => {

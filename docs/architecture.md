@@ -83,13 +83,13 @@ Parsing is split from I/O on purpose: the parser is a pure function from a line 
 
 A Tauri shell. The Rust side does only what a web page cannot: follow files on disk (`tail.rs`, by polling sizes, which behaves the same on every OS) and hand new lines to the window as events. All meaning is added in TypeScript.
 
-Why this split: the IDE extension will reuse the engine, connectors' parsers and interface as they are, swapping the Rust file-follower for a Node one (`@aiview/connector-claude-code/node`).
+Why this split: the VS Code extension (`apps/vscode`) reuses the engine, the connectors' parsers and the interface as they are, and swaps the Rust file-follower for a small Node one in the extension host. It watches only: no narrator keys and no control there yet.
 
 Security posture: the window has a strict Content Security Policy and no remote content; the only capability granted to it is listening for events and dragging the window; agent output is always rendered as text.
 
 ## Interface (`@aiview/ui`)
 
-React, one stylesheet, no component library. State is one Zustand store fed by an `AiviewClient`, an interface with three methods (`subscribe`, `view`, `command`). Today the client talks to an engine in the same window; the same interface will cross a process boundary for the IDE extension.
+React, one stylesheet, no component library. State is one Zustand store fed by an `AiviewClient`, an interface with three methods (`subscribe`, `view`, `command`). Today the client talks to an engine in the same window; the same interface can cross a process boundary.
 
 Design rules: spacing instead of borders, one accent colour, colour only when something needs attention, motion only to explain a change, and every animation disabled under `prefers-reduced-motion`.
 

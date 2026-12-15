@@ -1,10 +1,35 @@
 import type { Phrase } from '@aiview/protocol';
 
-export type Locale = 'en' | 'pt-BR';
-export const LOCALES: readonly Locale[] = ['en', 'pt-BR'];
+import { de } from './locales/de';
+import { es } from './locales/es';
+import { fr } from './locales/fr';
+import { zhCN } from './locales/zh-CN';
+
+export type Locale = 'en' | 'pt-BR' | 'es' | 'fr' | 'de' | 'zh-CN';
+export const LOCALES: readonly Locale[] = ['en', 'pt-BR', 'es', 'fr', 'de', 'zh-CN'];
+/** Each language under its own name, for the place where it is chosen. */
+export const LOCALE_NAMES: Record<Locale, string> = {
+  en: 'English',
+  'pt-BR': 'Português',
+  es: 'Español',
+  fr: 'Français',
+  de: 'Deutsch',
+  'zh-CN': '中文',
+};
+
+/** The language to start in, from what the system says it speaks. */
+export function localeFor(language: string | undefined): Locale {
+  const tag = (language ?? '').toLowerCase();
+  if (tag.startsWith('pt')) return 'pt-BR';
+  if (tag.startsWith('es')) return 'es';
+  if (tag.startsWith('fr')) return 'fr';
+  if (tag.startsWith('de')) return 'de';
+  if (tag.startsWith('zh')) return 'zh-CN';
+  return 'en';
+}
 
 /** [while it is happening, once it is done]. A single string serves both. */
-type Entry = string | readonly [now: string, done: string];
+export type Entry = string | readonly [now: string, done: string];
 
 const en = {
   'read.file': ['Reading {file}', 'Read {file}'],
@@ -332,7 +357,14 @@ const ptBR: Record<PhraseKey, Entry> = {
   'risk.asked_first': 'O agente pediu permissão antes de fazer isso',
 };
 
-const CATALOGS: Record<Locale, Record<string, Entry>> = { en, 'pt-BR': ptBR };
+const CATALOGS: Record<Locale, Record<string, Entry>> = {
+  en,
+  'pt-BR': ptBR,
+  es,
+  fr,
+  de,
+  'zh-CN': zhCN,
+};
 export const PHRASE_KEYS = Object.keys(en) as PhraseKey[];
 
 export type Tense = 'now' | 'done';

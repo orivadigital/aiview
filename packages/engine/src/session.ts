@@ -13,6 +13,7 @@ import {
 import { basename, clip, describeTool, mergedPhrase } from './describe';
 import { assessRisk } from './risk';
 import { settleScene, startScene, updateScene } from './scene';
+import { buildStages } from './stages';
 
 /** Identical action→result pairs in a row before a session is called stuck. */
 export const STUCK_AFTER = 4;
@@ -70,6 +71,7 @@ export class SessionBuilder {
       approvals: [],
       subagents: [],
       checkpoints: [],
+      stages: [],
       usage: { inputTokens: 0, outputTokens: 0, cachedTokens: 0, costUsd: 0 },
       startedAt: 0,
       updatedAt: 0,
@@ -77,6 +79,8 @@ export class SessionBuilder {
       capabilities: this.can(),
     };
   }
+
+  private stagedAt = -1;
 
   static replay(
     id: string,
@@ -91,6 +95,11 @@ export class SessionBuilder {
   /** A view safe to hand to a UI: later events never change it. */
   snapshot(): SessionView {
     const v = this.view;
+    // Stages are worked out from the beats, and only again when something has happened since.
+    if (this.stagedAt !== v.lastSeq) {
+      v.stages = buildStages(v.beats, v.subagents, v.status === 'working');
+      this.stagedAt = v.lastSeq;
+    }
     return {
       ...v,
       capabilities: this.can(),

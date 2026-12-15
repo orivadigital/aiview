@@ -4,6 +4,11 @@ import { listen } from '@tauri-apps/api/event';
 
 export const inTauri = () => '__TAURI_INTERNALS__' in window;
 
+/** Hands a web link to the person's own browser. The Rust side refuses anything else. */
+export function openLink(url: string): void {
+  void invoke('open_link', { url }).catch(() => {});
+}
+
 interface NativeBatch extends LineBatch {
   connector: string;
 }
