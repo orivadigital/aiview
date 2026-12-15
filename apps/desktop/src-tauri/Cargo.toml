@@ -21,6 +21,10 @@ serde = { version = "1", features = ["derive"] }
 keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service", "crypto-rust"] }
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
 url = "2"
+# The listener Claude Code's hooks call, and the edit to its settings file.
+tiny_http = "0.12"
+serde_json = { version = "1", features = ["preserve_order"] }
+getrandom = "0.3"
 
 [profile.release]
 codegen-units = 1

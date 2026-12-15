@@ -40,7 +40,7 @@ export function Stage({ client }: { client: AiviewClient }) {
 
   return (
     <main className="av-stage" key={live.id}>
-      <Header session={session} isPast={past !== undefined} />
+      <Header session={session} isPast={past !== undefined} onCommand={send} />
       <NarrateContext value={narrate}>
         <Stream session={session} follow={past === undefined} />
       </NarrateContext>
@@ -58,15 +58,26 @@ export function Stage({ client }: { client: AiviewClient }) {
   );
 }
 
-function Header({ session, isPast }: { session: SessionView; isPast: boolean }) {
+function Header({
+  session,
+  isPast,
+  onCommand,
+}: {
+  session: SessionView;
+  isPast: boolean;
+  onCommand(command: Command): void;
+}) {
   const locale = useAiview((s) => s.locale);
   const lens = useAiview((s) => s.lens);
   const setLens = useAiview((s) => s.setLens);
   const now = isPast
     ? t(locale, 'past')
-    : session.status === 'stuck'
-      ? t(locale, 'status.stuck')
-      : formatPhrase(session.now.phrase, locale, 'now');
+    : session.paused
+      ? t(locale, 'paused')
+      : session.status === 'stuck'
+        ? t(locale, 'status.stuck')
+        : formatPhrase(session.now.phrase, locale, 'now');
+  const canPause = !isPast && session.capabilities.pause && session.status !== 'ended';
   const tokens = session.usage.inputTokens + session.usage.outputTokens;
 
   return (
@@ -91,10 +102,28 @@ function Header({ session, isPast }: { session: SessionView; isPast: boolean }) 
             </span>
           )}
         </div>
-        <h1 className="av-now" data-status={isPast ? 'past' : session.status} key={now}>
+        <h1
+          className="av-now"
+          data-status={isPast ? 'past' : session.paused ? 'paused' : session.status}
+          key={now}
+        >
           {now}
         </h1>
       </div>
+      {canPause && (
+        <button
+          type="button"
+          className="av-pause"
+          data-paused={session.paused || undefined}
+          title={session.paused ? undefined : t(locale, 'paused.hint')}
+          onClick={() =>
+            onCommand({ type: session.paused ? 'resume' : 'pause', sessionId: session.id })
+          }
+        >
+          <span aria-hidden="true" />
+          {t(locale, session.paused ? 'resume' : 'pause')}
+        </button>
+      )}
       <fieldset className="av-lens" aria-label={t(locale, 'lens.label')}>
         <span className="av-lens-thumb" style={{ translate: `${LENSES.indexOf(lens) * 100}% 0` }} />
         {LENSES.map((option) => (

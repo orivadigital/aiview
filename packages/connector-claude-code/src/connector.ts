@@ -1,5 +1,6 @@
 import type { Connector, ConnectorContext } from '@aiview/engine';
 import { NO_CAPABILITIES } from '@aiview/protocol';
+import { ClaudeCodeControl, CONTROL, type ControlOptions, type HookFeed } from './control';
 import { ClaudeCodeTranscript } from './transcript';
 
 /** New lines appended to one transcript file. */
@@ -30,18 +31,29 @@ export function identify(file: string): { sessionId: string; agentId?: string } 
 /**
  * Shows Claude Code sessions without touching Claude Code: it only reads the
  * transcripts Claude Code already keeps. That also covers every harness that
- * runs Claude Code underneath. Read-only for now; pausing and approvals arrive
- * with the hooks bridge.
+ * runs Claude Code underneath.
+ *
+ * With `hooks`, and once the person has let AIView add itself to Claude Code's
+ * settings, it can also answer permission questions, stop what must not
+ * happen, and pause. Until then it only watches.
  */
-export function claudeCode(feed: LineFeed): Connector {
+export function claudeCode(feed: LineFeed, hooks?: HookFeed, options?: ControlOptions): Connector {
   const transcripts = new Map<string, ClaudeCodeTranscript>();
   let unsubscribe: (() => void | Promise<void>) | undefined;
+  let unhook: (() => void | Promise<void>) | undefined;
+  let control: ClaudeCodeControl | undefined;
 
   return {
     id: 'claude-code',
     name: 'Claude Code',
-    capabilities: NO_CAPABILITIES,
+    get capabilities() {
+      return hooks?.connected() ? CONTROL : NO_CAPABILITIES;
+    },
     start(context: ConnectorContext) {
+      if (hooks) {
+        control = new ClaudeCodeControl(context, options);
+        unhook = hooks.subscribe((call) => control!.handle(call));
+      }
       unsubscribe = feed.subscribe(({ file, lines }) => {
         const identity = identify(file);
         if (!identity) return;
@@ -56,8 +68,13 @@ export function claudeCode(feed: LineFeed): Connector {
       });
     },
     async stop() {
+      control?.release();
+      await unhook?.();
       await unsubscribe?.();
       transcripts.clear();
+    },
+    async command(command) {
+      return control?.command(command) ?? { ok: false, error: 'unsupported' };
     },
   };
 }

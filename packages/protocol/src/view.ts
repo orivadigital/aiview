@@ -146,6 +146,8 @@ export interface SessionView {
   cwd?: string;
   model?: string;
   status: SessionStatus;
+  /** The person is holding this agent still. */
+  paused: boolean;
   /** What the agent is doing right now, in one sentence. */
   now: { kind: WorkType; phrase: Phrase };
   depth: Depth;
@@ -164,5 +166,5 @@ export interface SessionView {
 /** The light row shown in the list of agents. */
 export type SessionSummary = Pick<
   SessionView,
-  'id' | 'source' | 'title' | 'status' | 'now' | 'updatedAt' | 'startedAt'
+  'id' | 'source' | 'title' | 'status' | 'paused' | 'now' | 'updatedAt' | 'startedAt'
 > & { approvals: number };

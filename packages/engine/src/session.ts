@@ -53,12 +53,17 @@ export class SessionBuilder {
   private turnKinds = new Set<WorkType>();
   private turnVerified = false;
 
-  constructor(id: string, capabilities: Capabilities = NO_CAPABILITIES) {
+  /** Read when a view is handed out: what a connector can do may change while it runs. */
+  private readonly can: () => Capabilities;
+
+  constructor(id: string, capabilities: Capabilities | (() => Capabilities) = NO_CAPABILITIES) {
+    this.can = typeof capabilities === 'function' ? capabilities : () => capabilities;
     this.view = {
       id,
       source: { connector: 'unknown', agent: 'Agent' },
       title: '',
       status: 'idle',
+      paused: false,
       now: { kind: 'waiting', phrase: IDLE },
       depth: 'shallow',
       beats: [],
@@ -69,14 +74,14 @@ export class SessionBuilder {
       startedAt: 0,
       updatedAt: 0,
       lastSeq: 0,
-      capabilities,
+      capabilities: this.can(),
     };
   }
 
   static replay(
     id: string,
     events: Iterable<AgentEvent>,
-    capabilities?: Capabilities,
+    capabilities?: Capabilities | (() => Capabilities),
   ): SessionBuilder {
     const builder = new SessionBuilder(id, capabilities);
     for (const event of events) builder.apply(event);
@@ -88,6 +93,7 @@ export class SessionBuilder {
     const v = this.view;
     return {
       ...v,
+      capabilities: this.can(),
       beats: v.beats.slice(),
       approvals: v.approvals.slice(),
       subagents: v.subagents.slice(),
@@ -103,6 +109,7 @@ export class SessionBuilder {
       source: v.source,
       title: v.title,
       status: v.status,
+      paused: v.paused,
       now: v.now,
       startedAt: v.startedAt,
       updatedAt: v.updatedAt,
@@ -209,6 +216,10 @@ export class SessionBuilder {
         this.onApprovalRequested(event);
         break;
 
+      case 'session.paused':
+        v.paused = event.paused;
+        break;
+
       case 'approval.resolved':
         this.onApprovalResolved(event);
         break;
@@ -285,7 +296,11 @@ export class SessionBuilder {
     const waitingId = this.approvalBeat.get(event.callId);
     const waiting = waitingId ? this.beat(waitingId) : undefined;
     if (waiting) {
-      this.replace(waiting, { status: 'running', lastSeq: event.seq });
+      // The call went ahead, so whoever was asked has answered, here or in the agent's own prompt.
+      if (waiting.status === 'waiting') {
+        this.replace(waiting, { status: 'running', lastSeq: event.seq });
+        this.dropApprovalsOf(waiting.id);
+      }
       this.track(event.callId, waiting.id, signature);
       return;
     }
@@ -422,16 +437,21 @@ export class SessionBuilder {
         agentId: event.agentId,
       },
     ];
-    const beat = this.push(event, {
-      kind: described.work,
-      status: 'waiting',
-      phrase: described.phrase,
-      facts: described.facts,
-      risk,
-      callIds: event.callId ? [event.callId] : [],
-      scene: startScene(event.kind, event.input, v.cwd, described.phrase.key),
-      raw: { name: event.name, toolKind: event.kind, input: event.input },
-    });
+    // The call may already be on the stage (its transcript line arrived first): then it waits in place.
+    const known = event.callId ? this.beatOfCall(event.callId) : undefined;
+    const beat =
+      known && known.callIds.length === 1
+        ? this.replace(known, { status: 'waiting', lastSeq: event.seq })
+        : this.push(event, {
+            kind: described.work,
+            status: 'waiting',
+            phrase: described.phrase,
+            facts: described.facts,
+            risk,
+            callIds: event.callId ? [event.callId] : [],
+            scene: startScene(event.kind, event.input, v.cwd, described.phrase.key),
+            raw: { name: event.name, toolKind: event.kind, input: event.input },
+          });
     this.approvalBeat.set(event.approvalId, beat.id);
     if (event.callId) this.approvalBeat.set(event.callId, beat.id);
     v.status = 'needs_you';
@@ -443,7 +463,8 @@ export class SessionBuilder {
     v.approvals = v.approvals.filter((a) => a.approvalId !== event.approvalId);
     const beatId = this.approvalBeat.get(event.approvalId);
     const beat = beatId ? this.beat(beatId) : undefined;
-    if (beat && beat.status === 'waiting') {
+    // Expired: the question went back to the agent's own prompt, so the beat keeps waiting.
+    if (beat && beat.status === 'waiting' && event.decision !== 'expired') {
       this.replace(beat, {
         status: event.decision === 'denied' ? 'blocked' : 'running',
         lastSeq: event.seq,
@@ -486,6 +507,19 @@ export class SessionBuilder {
   private track(callId: string, beatId: string, signature: string): void {
     this.open.set(callId, { beatId, signature, output: '' });
     this.running.set(beatId, (this.running.get(beatId) ?? 0) + 1);
+  }
+
+  /** The beat a call that is still open belongs to. */
+  private beatOfCall(callId: string): Beat | undefined {
+    const open = this.open.get(callId);
+    return open ? this.beat(open.beatId) : undefined;
+  }
+
+  /** Removes the questions about a beat that no longer needs an answer. */
+  private dropApprovalsOf(beatId: string): void {
+    const v = this.view;
+    v.approvals = v.approvals.filter((a) => this.approvalBeat.get(a.approvalId) !== beatId);
+    if (v.status === 'needs_you' && v.approvals.length === 0) v.status = 'working';
   }
 
   private beat(id: string): Beat | undefined {

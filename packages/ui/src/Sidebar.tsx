@@ -89,8 +89,9 @@ function AgentRow({
   onSelect: () => void;
 }) {
   const locale = useAiview((s) => s.locale);
-  const now =
-    session.status === 'stuck'
+  const now = session.paused
+    ? t(locale, 'paused')
+    : session.status === 'stuck'
       ? t(locale, 'status.stuck')
       : formatPhrase(session.now.phrase, locale, 'now');
   return (

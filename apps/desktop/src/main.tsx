@@ -5,6 +5,7 @@ import { DemoConnector, demoNarrator, Engine } from '@aiview/engine';
 import { App, localClient, setLinkOpener, useAiview } from '@aiview/ui';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { askBeforeRisky, nativeControl, previewControl } from './control';
 import { narratorDesk, nativeKeys } from './narrator';
 import { inTauri, nativeLines } from './native';
 import { previewKeys } from './preview';
@@ -17,8 +18,19 @@ const engine = new Engine({
 if (inTauri()) {
   // The app window is not a browser. Until links are handed to the system one, show them as text.
   setLinkOpener(undefined);
-  // Real agents: the Rust side follows their transcripts and hands us the lines.
-  engine.use(claudeCode(nativeLines('claude-code')));
+}
+// Real agents: the Rust side follows their transcripts and hands us the lines. Once the person
+// connects Claude Code in Settings, its hooks also let them pause it and answer for it from here.
+const claude = inTauri() ? nativeControl('claude-code', 'Claude Code') : undefined;
+if (claude) {
+  engine.use(
+    claudeCode(nativeLines('claude-code'), claude.hooks, {
+      // Read at each call, so the switch in Settings takes effect at once.
+      get askBeforeRisky() {
+        return askBeforeRisky();
+      },
+    }),
+  );
 }
 // With nothing connected yet, or when asked, show the scripted agents.
 if (!inTauri() || params.has('demo')) {
@@ -46,6 +58,6 @@ void engine.start();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App client={localClient(engine)} narrator={desk} />
+    <App client={localClient(engine)} narrator={desk} control={claude?.desk ?? previewControl} />
   </StrictMode>,
 );
