@@ -10,4 +10,5 @@ export * from './risk';
 export * from './role';
 export * from './scene';
 export * from './session';
+export * from './stages';
 export * from './tests-output';

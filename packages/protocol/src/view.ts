@@ -1,5 +1,6 @@
 import type { Source, StopReason, ToolKind } from './events';
 import type { Scene } from './scene';
+import type { Stage } from './stage';
 
 /**
  * The three lenses show the same work at different resolutions.
@@ -156,6 +157,8 @@ export interface SessionView {
   approvals: PendingApproval[];
   subagents: SubagentView[];
   checkpoints: Checkpoint[];
+  /** The session seen as kinds of work. Only the ones it has something for. */
+  stages: Stage[];
   usage: UsageTotals;
   startedAt: number;
   updatedAt: number;
