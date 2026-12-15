@@ -79,7 +79,12 @@ export const es: Record<Key, string> = {
   'set.about':
     'AIView puede pedirle a tu propia IA que explique el código, los resultados de las pruebas y lo que piensa el agente. Usa un modelo ligero y los menos tokens posibles.',
   'set.on': 'Explicar con mi IA',
-  'set.provider': 'Qué IA',
+  'set.login': 'Ya con sesión iniciada en este equipo',
+  'set.login_hint':
+    'Usa la sesión que {name} ya tiene en este equipo. Nada que pegar. Las explicaciones cuentan en los límites de tu plan.',
+  'set.login_none': 'No se encontró en este equipo',
+  'set.model_default': 'Elegido por la app',
+  'set.provider': 'Con clave de API',
   'set.local': 'En este equipo',
   'set.key': 'Clave de API',
   'set.key_paste': 'Pega tu clave',
@@ -113,6 +118,10 @@ export const es: Record<Key, string> = {
   'set.save': 'Guardar',
   'trouble.key': 'Tu IA rechazó la clave. Revísala en Ajustes.',
   'trouble.model': 'Tu IA no conoce el modelo elegido. Revísalo en Ajustes.',
+  'trouble.missing':
+    'La app elegida para las explicaciones no se encontró en este equipo. Revísalo en Ajustes.',
+  'trouble.login':
+    'La app elegida para las explicaciones te pide iniciar sesión otra vez. Ábrela una vez y vuelve aquí.',
   'trouble.spent':
     'Se acabaron los tokens de hoy para explicaciones. Pulsa «Explicar» donde quieras una.',
   'told.ask': 'Explicar',

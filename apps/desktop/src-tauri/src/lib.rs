@@ -2,12 +2,14 @@
 //! agents already write and passes new lines to the window. Everything that
 //! gives those lines meaning lives in TypeScript, shared with the IDE extension.
 //!
-//! It also does the two things a window should not: hold the keys to the
-//! person's AI providers, and listen for the hooks that let the person pause
+//! It also does the things a window should not: hold the keys to the person's
+//! AI providers, ask an agent app they are signed in to for an explanation,
+//! and listen for the hooks that let the person pause
 //! an agent or answer its permission questions from here.
 
 use tauri::Manager;
 
+mod cli;
 mod hooks;
 mod providers;
 mod store;
@@ -53,7 +55,9 @@ pub fn run() {
             providers::key_set,
             providers::key_has,
             providers::key_forget,
-            providers::provider_send
+            providers::provider_send,
+            cli::cli_found,
+            cli::cli_run
         ])
         .setup(|app| {
             let hooks = hooks::start(app.handle());

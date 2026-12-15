@@ -2,12 +2,18 @@ import type { Engine } from '@aiview/engine';
 import {
   createNarrator,
   type Keep,
+  type LoginId,
   listModels,
   type NarratorSettings,
+  PROVIDERS,
+  ProviderError,
   type ProviderId,
   type ProviderNarrator,
+  type Ran,
+  type Run,
   resolve,
   type Send,
+  tryApp,
 } from '@aiview/narrator';
 import type { NarratorDesk } from '@aiview/ui';
 import { invoke } from '@tauri-apps/api/core';
@@ -43,12 +49,28 @@ function nativeSend(provider: ProviderId): Send {
   };
 }
 
+/**
+ * Asks an agent app on this computer one question. The native side runs it,
+ * with fixed switches and the login the app already has.
+ */
+const nativeRun: Run = async (app, question) => {
+  try {
+    return await invoke<Ran>('cli_run', { tool: app, ...question });
+  } catch (error) {
+    const why = String(error);
+    throw new ProviderError(0, why, why === 'missing' ? 'missing' : 'unreachable');
+  }
+};
+
 /** Keys held by the shell. In the desktop app that is the system keychain. */
 export interface Keys {
   has(provider: ProviderId): Promise<boolean>;
   set(provider: ProviderId, key: string): Promise<void>;
   forget(provider: ProviderId): Promise<void>;
   send(provider: ProviderId): Send;
+  /** Agent apps installed on this computer. */
+  found(): Promise<LoginId[]>;
+  run: Run;
 }
 
 export const nativeKeys: Keys = {
@@ -56,6 +78,8 @@ export const nativeKeys: Keys = {
   set: (provider, key) => invoke('key_set', { provider, key }),
   forget: (provider) => invoke('key_forget', { provider }),
   send: nativeSend,
+  found: () => invoke<LoginId[]>('cli_found'),
+  run: nativeRun,
 };
 
 const SAVED = 'aiview.narrator.settings';
@@ -79,6 +103,7 @@ export function narratorDesk(engine: Engine, keys: Keys, keep: Keep = localStora
       ? createNarrator({
           settings: next,
           send: keys.send(next.provider),
+          run: keys.run,
           keep,
           onChange: (changed) => {
             state = changed;
@@ -105,10 +130,20 @@ export function narratorDesk(engine: Engine, keys: Keys, keep: Keep = localStora
       else keep.removeItem(SAVED);
       use(next);
     },
-    hasKey: (provider) => (provider === 'local' ? Promise.resolve(true) : keys.has(provider)),
+    hasKey: (provider) =>
+      PROVIDERS[provider].keyless || PROVIDERS[provider].login
+        ? Promise.resolve(true)
+        : keys.has(provider),
     setKey: keys.set,
     forgetKey: keys.forget,
-    models: (draft) => listModels(resolve(draft), keys.send(draft.provider)),
+    logins: keys.found,
+    // An agent app has no list to give: asking it one small question is the test.
+    models: async (draft) => {
+      const provider = resolve(draft);
+      if (!provider.login) return listModels(provider, keys.send(draft.provider));
+      await tryApp(provider, keys.run);
+      return [];
+    },
     state: () => state,
     subscribe(listener) {
       listeners.add(listener);

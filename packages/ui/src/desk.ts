@@ -1,4 +1,4 @@
-import type { NarratorSettings, NarratorState, ProviderId } from '@aiview/narrator';
+import type { LoginId, NarratorSettings, NarratorState, ProviderId } from '@aiview/narrator';
 
 /**
  * What the settings screen needs from the shell it runs in: somewhere to keep
@@ -13,6 +13,8 @@ export interface NarratorDesk {
   hasKey(provider: ProviderId): Promise<boolean>;
   setKey(provider: ProviderId, key: string): Promise<void>;
   forgetKey(provider: ProviderId): Promise<void>;
+  /** The agent apps found on this computer whose login explanations can use. */
+  logins(): Promise<LoginId[]>;
   /** Asks the provider which models it offers. Fails with the provider's reason when it will not answer. */
   models(settings: NarratorSettings): Promise<string[]>;
   /** Today's usage and any trouble, when a narrator is running. */

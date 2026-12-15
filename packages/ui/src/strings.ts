@@ -82,7 +82,12 @@ const en = {
   'set.about':
     'AIView can ask your own AI to explain code, test results and what the agent is thinking. It uses a light model and as few tokens as it can.',
   'set.on': 'Explain with my AI',
-  'set.provider': 'Which AI',
+  'set.login': 'Already signed in on this computer',
+  'set.login_hint':
+    'Uses the login {name} already has on this computer. Nothing to paste. Explanations count toward the limits of your plan.',
+  'set.login_none': 'Not found on this computer',
+  'set.model_default': 'Chosen by the app',
+  'set.provider': 'With an API key',
   'set.local': 'On this computer',
   'set.key': 'API key',
   'set.key_paste': 'Paste your key',
@@ -114,6 +119,10 @@ const en = {
   'set.save': 'Save',
   'trouble.key': 'Your AI refused the key. Check it in Settings.',
   'trouble.model': 'Your AI does not know the chosen model. Check it in Settings.',
+  'trouble.missing':
+    'The app chosen for explanations was not found on this computer. Check it in Settings.',
+  'trouble.login':
+    'The app chosen for explanations asks you to sign in again. Open it once, then come back.',
   'trouble.spent': 'Today’s tokens for explanations are used. Press “Explain” where you want one.',
   'told.ask': 'Explain',
   'told.ask_hint': 'Ask your AI to explain this in plain words',
@@ -354,7 +363,12 @@ const ptBR: Record<Key, string> = {
   'set.about':
     'O AIView pode pedir para a sua própria IA explicar o código, o resultado dos testes e o que o agente está pensando. Usa um modelo leve e o mínimo de tokens que conseguir.',
   'set.on': 'Explicar com a minha IA',
-  'set.provider': 'Qual IA',
+  'set.login': 'Já conectado neste computador',
+  'set.login_hint':
+    'Usa o login que o {name} já tem neste computador. Nada para colar. As explicações contam nos limites do seu plano.',
+  'set.login_none': 'Não encontrado neste computador',
+  'set.model_default': 'Escolhido pelo app',
+  'set.provider': 'Com chave de API',
   'set.local': 'Neste computador',
   'set.key': 'Chave de API',
   'set.key_paste': 'Cole a sua chave',
@@ -387,6 +401,10 @@ const ptBR: Record<Key, string> = {
   'set.save': 'Salvar',
   'trouble.key': 'A sua IA recusou a chave. Confira em Ajustes.',
   'trouble.model': 'A sua IA não conhece o modelo escolhido. Confira em Ajustes.',
+  'trouble.missing':
+    'O app escolhido para as explicações não foi encontrado neste computador. Confira em Ajustes.',
+  'trouble.login':
+    'O app escolhido para as explicações pede que você entre de novo. Abra ele uma vez e volte aqui.',
   'trouble.spent':
     'Os tokens de hoje para explicações acabaram. Aperte “Explicar” onde quiser uma.',
   'told.ask': 'Explicar',

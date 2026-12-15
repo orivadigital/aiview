@@ -3,7 +3,7 @@ import type { Narration } from '@aiview/protocol';
 import { fingerprint, type Keep, Meter, memoryKeep, Remembered, type Usage, worth } from './policy';
 import { parse } from './prompt';
 import { PROVIDERS, type Provider, type ProviderId, type Tier } from './providers';
-import { ask, ProviderError, type Send } from './wire';
+import { ask, ProviderError, type Run, type Send, type Trouble } from './wire';
 
 export interface NarratorSettings {
   provider: ProviderId;
@@ -27,9 +27,6 @@ export const DEFAULT_SETTINGS: NarratorSettings = {
   dailyTokens: 200_000,
 };
 
-/** Why explanations are not arriving, when they are not. */
-export type Trouble = 'key' | 'slow_down' | 'model' | 'unreachable';
-
 export interface NarratorState {
   usage: Usage;
   /** Unasked explanations stopped for today: the allowance is spent. */
@@ -42,6 +39,8 @@ export interface NarratorOptions {
   send: Send;
   /** Only when this process holds the key. The desktop app leaves it out. */
   key?: string;
+  /** Runs an agent app on the person's computer, for a provider that uses their login. */
+  run?: Run;
   /** Where usage and past explanations are kept between runs. */
   keep?: Keep;
   now?: () => number;
@@ -53,6 +52,8 @@ export interface NarratorOptions {
 const AT_ONCE = 2;
 /** After being told to slow down, unasked explanations wait this long. */
 const BACK_OFF_MS = 60_000;
+/** Troubles that will not fix themselves: wait for the person rather than fail on every scene. */
+const STUCK = new Set<Trouble>(['key', 'model', 'missing', 'login']);
 
 export interface ProviderNarrator extends Narrator {
   state(): NarratorState;
@@ -81,7 +82,7 @@ export function resolve(settings: NarratorSettings): Provider {
  * a busy day from becoming a bill.
  */
 export function createNarrator(options: NarratorOptions): ProviderNarrator {
-  const { settings, send } = options;
+  const { settings, send, run } = options;
   const now = options.now ?? Date.now;
   const keep = options.keep ?? memoryKeep();
   const meter = new Meter(keep, now);
@@ -126,8 +127,7 @@ export function createNarrator(options: NarratorOptions): ProviderNarrator {
     wants(request) {
       if (remembered.get(nameOf(request))) return true;
       if (!settings.unasked || !worth(request)) return false;
-      // A wrong key or model will not fix itself: wait for the person rather than fail on every scene.
-      if (trouble === 'key' || trouble === 'model') return false;
+      if (trouble && STUCK.has(trouble)) return false;
       return !spent() && now() >= quietUntil;
     },
 
@@ -140,14 +140,15 @@ export function createNarrator(options: NarratorOptions): ProviderNarrator {
         return known;
       }
       const tier = tierOf(request);
-      if (!tier.model) {
+      // An agent app without a model name uses its own default.
+      if (!tier.model && !provider.login) {
         trouble = 'model';
         changed();
         return undefined;
       }
       return turn(async () => {
         try {
-          const answer = await ask({ provider, tier, request, send, key: options.key });
+          const answer = await ask({ provider, tier, request, send, run, key: options.key });
           meter.spent(answer.input, answer.output);
           trouble = undefined;
           const narration = answer.text ? parse(request, answer.text) : undefined;
@@ -156,14 +157,16 @@ export function createNarrator(options: NarratorOptions): ProviderNarrator {
           return narration;
         } catch (error) {
           const status = error instanceof ProviderError ? error.status : 0;
+          const known = error instanceof ProviderError ? error.trouble : undefined;
           trouble =
-            status === 401 || status === 403
+            known ??
+            (status === 401 || status === 403
               ? 'key'
               : status === 404 || status === 400
                 ? 'model'
                 : status === 429
                   ? 'slow_down'
-                  : 'unreachable';
+                  : 'unreachable');
           if (trouble === 'slow_down' || trouble === 'unreachable')
             quietUntil = now() + BACK_OFF_MS;
           throw error;

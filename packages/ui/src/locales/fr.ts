@@ -79,7 +79,12 @@ export const fr: Record<Key, string> = {
   'set.about':
     'AIView peut demander à votre propre IA d’expliquer le code, les résultats des tests et ce que pense l’agent. Il utilise un modèle léger et le moins de tokens possible.',
   'set.on': 'Expliquer avec mon IA',
-  'set.provider': 'Quelle IA',
+  'set.login': 'Déjà connecté sur cet ordinateur',
+  'set.login_hint':
+    'Utilise la connexion que {name} a déjà sur cet ordinateur. Rien à coller. Les explications comptent dans les limites de votre forfait.',
+  'set.login_none': 'Introuvable sur cet ordinateur',
+  'set.model_default': 'Choisi par l’application',
+  'set.provider': 'Avec une clé d’API',
   'set.local': 'Sur cet ordinateur',
   'set.key': 'Clé d’API',
   'set.key_paste': 'Collez votre clé',
@@ -116,6 +121,10 @@ export const fr: Record<Key, string> = {
   'set.save': 'Enregistrer',
   'trouble.key': 'Votre IA a refusé la clé. Vérifiez-la dans les Réglages.',
   'trouble.model': 'Votre IA ne connaît pas le modèle choisi. Vérifiez-le dans les Réglages.',
+  'trouble.missing':
+    'L’application choisie pour les explications est introuvable sur cet ordinateur. Vérifiez-la dans les Réglages.',
+  'trouble.login':
+    'L’application choisie pour les explications vous demande de vous reconnecter. Ouvrez-la une fois, puis revenez ici.',
   'trouble.spent':
     'Les tokens du jour pour les explications sont épuisés. Appuyez sur « Expliquer » là où vous en voulez une.',
   'told.ask': 'Expliquer',

@@ -26,7 +26,7 @@ const isCurrent = (session: SessionSummary) =>
 export function Sidebar({ onSettings, trouble }: Props) {
   const narrator = useSyncExternalStore(trouble?.subscribe ?? never, () => trouble?.state());
   const problem =
-    narrator?.trouble === 'key' || narrator?.trouble === 'model'
+    narrator?.trouble && narrator.trouble !== 'slow_down' && narrator.trouble !== 'unreachable'
       ? (`trouble.${narrator.trouble}` as const)
       : narrator?.spent
         ? ('trouble.spent' as const)

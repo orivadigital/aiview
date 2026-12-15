@@ -79,7 +79,12 @@ export const de: Record<Key, string> = {
   'set.about':
     'AIView kann deine eigene KI bitten, Code, Testergebnisse und die Gedanken des Agenten zu erklären. Es nutzt ein leichtes Modell und so wenige Tokens wie möglich.',
   'set.on': 'Mit meiner KI erklären',
-  'set.provider': 'Welche KI',
+  'set.login': 'Auf diesem Computer schon angemeldet',
+  'set.login_hint':
+    'Nutzt die Anmeldung, die {name} auf diesem Computer schon hat. Nichts einzufügen. Erklärungen zählen zu den Grenzen deines Tarifs.',
+  'set.login_none': 'Auf diesem Computer nicht gefunden',
+  'set.model_default': 'Von der App gewählt',
+  'set.provider': 'Mit API-Schlüssel',
   'set.local': 'Auf diesem Computer',
   'set.key': 'API-Schlüssel',
   'set.key_paste': 'Schlüssel einfügen',
@@ -114,6 +119,10 @@ export const de: Record<Key, string> = {
   'set.save': 'Speichern',
   'trouble.key': 'Deine KI hat den Schlüssel abgelehnt. Prüfe ihn in den Einstellungen.',
   'trouble.model': 'Deine KI kennt das gewählte Modell nicht. Prüfe es in den Einstellungen.',
+  'trouble.missing':
+    'Die für Erklärungen gewählte App wurde auf diesem Computer nicht gefunden. Prüfe es in den Einstellungen.',
+  'trouble.login':
+    'Die für Erklärungen gewählte App bittet dich, dich neu anzumelden. Öffne sie einmal und komm dann zurück.',
   'trouble.spent':
     'Die heutigen Tokens für Erklärungen sind verbraucht. Drücke „Erklären“, wo du eine möchtest.',
   'told.ask': 'Erklären',

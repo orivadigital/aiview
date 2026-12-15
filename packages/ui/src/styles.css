@@ -1845,6 +1845,13 @@ button.av-result:hover {
   background: var(--accent);
   color: var(--on-accent);
 }
+.av-choices button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.av-login-hint {
+  margin: -4px 0 0;
+}
 .av-usage-bar {
   height: 6px;
   border-radius: 999px;

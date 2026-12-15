@@ -11,13 +11,22 @@ const LANGUAGE: Record<string, string> = {
   'zh-CN': 'Simplified Chinese',
 };
 
+const OPENING = 'You explain to someone who cannot read code what an AI coding agent just did.';
+
+/**
+ * Whether a prompt is one of AIView's own questions. Asking an agent app to
+ * explain leaves a session in that app's records; AIView must not then show
+ * its own question as if the person's agent were at work.
+ */
+export const isOwnQuestion = (prompt: string) => prompt.trimStart().startsWith(OPENING);
+
 /**
  * The same for every request in a language, so a provider that caches prompt
  * prefixes can reuse it. Kept short on purpose: it is paid for on every call.
  */
 export function system(locale: string): string {
   return [
-    'You explain to someone who cannot read code what an AI coding agent just did.',
+    OPENING,
     `Write in ${LANGUAGE[locale] ?? 'English'}. Everyday words, short sentences, no jargon.`,
     'If a technical word cannot be avoided, say what it means in a few words.',
     'Say only what the input shows. Do not praise, warn or suggest.',

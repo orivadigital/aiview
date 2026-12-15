@@ -36,6 +36,12 @@ export interface EngineOptions {
   maxEventsPerSession?: number;
   /** Keeps session logs between runs. Without one, sessions live as long as the app is open. */
   store?: SessionStore;
+  /**
+   * Says that an event shows its whole session is not the person's agent at
+   * work (AIView's own questions to an agent app, for one). The session is
+   * dropped and nothing more from it is taken in.
+   */
+  ignore?: (event: AgentEventInput) => boolean;
 }
 
 interface Session {
@@ -81,12 +87,15 @@ export class Engine {
   private readonly flushMs: number;
   private readonly maxEvents: number;
   private readonly log: NonNullable<EngineOptions['log']>;
+  private readonly ignore: EngineOptions['ignore'];
+  private readonly ignored = new Set<string>();
 
   constructor(options: EngineOptions = {}) {
     this.flushMs = options.flushMs ?? 33;
     this.maxEvents = options.maxEventsPerSession ?? 50_000;
     this.log = options.log ?? (() => {});
     this.store = options.store;
+    this.ignore = options.ignore;
   }
 
   /**
@@ -201,6 +210,17 @@ export class Engine {
       return undefined;
     }
     const id = `${connectorId}:${parsed.data.sessionId}`;
+    if (this.ignored.has(id)) return undefined;
+    if (this.ignore?.(parsed.data)) {
+      this.ignored.add(id);
+      if (this.sessions.delete(id)) {
+        this.unsaved.delete(id);
+        this.store?.reset(id);
+        this.dirty.add(id);
+        this.schedule();
+      }
+      return undefined;
+    }
     let session = this.sessions.get(id);
     // The agent's own records are being read again from the top: they replace what was remembered.
     if (session && parsed.data.type === 'session.started' && parsed.data.fresh) {

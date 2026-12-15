@@ -74,7 +74,12 @@ export const zhCN: Record<Key, string> = {
   'set.about':
     'AIView 可以请你自己的 AI 解释代码、测试结果和代理的想法。它使用轻量模型，并尽量少用 token。',
   'set.on': '用我的 AI 解释',
-  'set.provider': '哪个 AI',
+  'set.login': '这台电脑上已登录的应用',
+  'set.login_hint':
+    '使用 {name} 在这台电脑上已有的登录。无需粘贴任何内容。解释会计入你套餐的额度。',
+  'set.login_none': '这台电脑上没有找到',
+  'set.model_default': '由应用决定',
+  'set.provider': '使用 API 密钥',
   'set.local': '在这台电脑上',
   'set.key': 'API 密钥',
   'set.key_paste': '粘贴你的密钥',
@@ -106,6 +111,8 @@ export const zhCN: Record<Key, string> = {
   'set.save': '保存',
   'trouble.key': '你的 AI 拒绝了密钥。请在设置里检查。',
   'trouble.model': '你的 AI 不认识所选的模型。请在设置里检查。',
+  'trouble.missing': '这台电脑上没有找到用于解释的应用。请在设置里检查。',
+  'trouble.login': '用于解释的应用要求你重新登录。请打开它一次，然后回到这里。',
   'trouble.spent': '今天用于解释的 token 已用完。想要解释时按“解释”。',
   'told.ask': '解释',
   'told.ask_hint': '请你的 AI 用大白话解释这个',

@@ -1,3 +1,4 @@
+import { LOGIN_IDS, type LoginId } from '@aiview/narrator';
 import type { Keys } from './narrator';
 
 /**
@@ -13,5 +14,13 @@ export const previewKeys: Keys = {
   forget: async () => {},
   send: () => async () => {
     throw new Error('The browser preview does not call providers. Use the installed app.');
+  },
+  // `?logins=claude-code,codex` pretends those apps are installed, to see the settings screen.
+  found: async () => {
+    const named = new URLSearchParams(location.search).get('logins')?.split(',') ?? [];
+    return LOGIN_IDS.filter((id): id is LoginId => named.includes(id));
+  },
+  run: async () => {
+    throw new Error('The browser preview does not run agent apps. Use the installed app.');
   },
 };

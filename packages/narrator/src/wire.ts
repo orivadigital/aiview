@@ -1,7 +1,7 @@
 import type { NarrationRequest } from '@aiview/engine';
 import Anthropic from '@anthropic-ai/sdk';
 import { ANSWER_TOKENS, schema, system, user } from './prompt';
-import type { Provider, Tier } from './providers';
+import type { LoginId, Provider, Tier } from './providers';
 
 /** `fetch`, or something that behaves like it (the desktop app sends requests through its native side). */
 export type Send = typeof fetch;
@@ -13,15 +13,38 @@ export interface Answer {
   output: number;
 }
 
+/** Why explanations are not arriving, when they are not. */
+export type Trouble = 'key' | 'slow_down' | 'model' | 'unreachable' | 'missing' | 'login';
+
 /** A provider said no. `status` tells a wrong key (401, 403) from being asked to slow down (429). */
 export class ProviderError extends Error {
   constructor(
     readonly status: number,
     message: string,
+    /** Set when the reason is already known and need not be read from `status`. */
+    readonly trouble?: Trouble,
   ) {
     super(message);
   }
 }
+
+/** What an agent app printed when it was asked one question and left. */
+export interface Ran {
+  /** How it ended: 0 when all went well. */
+  code: number;
+  stdout: string;
+  stderr: string;
+}
+
+/**
+ * Asks an agent app installed on the person's computer one question, using the
+ * login it already has. The shell does the running; a window cannot. It fails
+ * with a `ProviderError` whose trouble is `missing` when the app is not installed.
+ */
+export type Run = (
+  app: LoginId,
+  question: { system: string; prompt: string; model?: string },
+) => Promise<Ran>;
 
 export interface Call {
   provider: Provider;
@@ -33,6 +56,8 @@ export interface Call {
    * side keeps the key and puts it on the request, so this stays a placeholder.
    */
   key?: string;
+  /** How to reach an agent app, for a provider that uses the person's login. */
+  run?: Run;
 }
 
 /** Stands where a key would go when the native side adds the real one. */
@@ -42,7 +67,104 @@ export const KEY_ELSEWHERE = 'kept-by-aiview';
 const REASONING_ROOM = 1024;
 
 export function ask(call: Call): Promise<Answer> {
+  if (call.provider.wire === 'cli') return askApp(call);
   return call.provider.wire === 'anthropic' ? askClaude(call) : askCompatible(call);
+}
+
+/** Words an agent app uses when it wants the person to sign in again. */
+const SIGN_IN = /log ?in|sign(ed)? ?in|logged out|unauthori[sz]ed|authenticat|credential|\b401\b/i;
+const SLOW_DOWN = /rate limit|usage limit|quota|too many requests|\b429\b/i;
+const NO_MODEL = /model/i;
+
+/** Roughly four characters a token: close enough for a daily allowance when the app reports nothing. */
+const guess = (text: string) => Math.ceil(text.length / 4);
+
+/**
+ * Reads what an agent app printed. Each prints its answer a little differently
+ * (Claude under `result`, Gemini and Antigravity under `response`, Codex as
+ * plain text), so this takes whichever is there.
+ */
+export function readRan(ran: Ran, asked: string): Answer {
+  const printed = ran.stdout.trim();
+  let text: string | undefined = printed;
+  let input: number | undefined;
+  let output: number | undefined;
+  let failed = ran.code !== 0;
+  let why = '';
+  try {
+    const body = JSON.parse(printed) as {
+      result?: unknown;
+      response?: unknown;
+      is_error?: unknown;
+      status?: unknown;
+      error?: unknown;
+      usage?: Record<string, unknown>;
+    };
+    // Only an envelope has these fields. Codex prints the answer itself, which is JSON too.
+    const envelope =
+      body &&
+      typeof body === 'object' &&
+      ['result', 'response', 'is_error', 'status', 'error'].some((field) => field in body);
+    if (envelope) {
+      const answer = body.result ?? body.response;
+      text = typeof answer === 'string' ? answer : undefined;
+      if (body.is_error === true || body.status === 'error' || (body.error && !text)) {
+        failed = true;
+        why =
+          typeof body.error === 'string'
+            ? body.error
+            : ((body.error as { message?: string } | undefined)?.message ?? text ?? '');
+      }
+      const count = (name: string) => {
+        const value = body.usage?.[name];
+        return typeof value === 'number' ? value : 0;
+      };
+      if (body.usage) {
+        input =
+          count('input_tokens') +
+          count('cache_read_input_tokens') +
+          count('cache_creation_input_tokens') +
+          count('cache_read_tokens');
+        output = count('output_tokens') + count('thinking_tokens');
+      }
+    }
+  } catch {
+    // Not JSON: the answer is the text itself.
+  }
+  if (failed) {
+    const said = (why || ran.stderr.trim() || printed).slice(-600);
+    const trouble: Trouble = SIGN_IN.test(said)
+      ? 'login'
+      : SLOW_DOWN.test(said)
+        ? 'slow_down'
+        : NO_MODEL.test(said)
+          ? 'model'
+          : 'unreachable';
+    throw new ProviderError(0, said || `exit ${ran.code}`, trouble);
+  }
+  return {
+    text: text || undefined,
+    input: input || guess(asked),
+    output: output || guess(text ?? ''),
+  };
+}
+
+async function askApp(call: Call): Promise<Answer> {
+  const { provider, tier, request, run } = call;
+  if (!run) throw new ProviderError(0, 'This shell cannot run agent apps.', 'missing');
+  const question = { system: system(request.locale), prompt: user(request) };
+  const ran = await run(provider.id as LoginId, {
+    ...question,
+    ...(tier.model ? { model: tier.model } : {}),
+  });
+  return readRan(ran, question.system + question.prompt);
+}
+
+/** One small question, to find out whether the app answers with the login it has. */
+export async function tryApp(provider: Provider, run: Run): Promise<void> {
+  const question = { system: 'Answer with the single word OK.', prompt: 'OK?' };
+  const model = provider.quick.model;
+  readRan(await run(provider.id as LoginId, { ...question, ...(model ? { model } : {}) }), '');
 }
 
 function answerTokens({ request, tier }: Call): number {
