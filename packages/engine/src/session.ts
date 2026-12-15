@@ -319,6 +319,8 @@ export class SessionBuilder {
       return;
     }
 
+    if (event.kind === 'web_fetch') this.markOpened(event);
+
     const beat = this.push(event, {
       kind: described.work,
       status: 'running',
@@ -330,6 +332,27 @@ export class SessionBuilder {
       raw: { name: event.name, toolKind: event.kind, input: event.input },
     });
     this.track(event.callId, beat.id, signature);
+  }
+
+  /** When the agent opens a page it found by searching, the search shows which one. */
+  private markOpened(event: EventOf<'tool.started'>): void {
+    const url = typeof event.input.url === 'string' ? event.input.url.replace(/\/$/, '') : '';
+    if (!url) return;
+    for (const beat of this.view.beats.slice(-16)) {
+      const scene = beat.scene;
+      if (scene?.type !== 'browser' || scene.mode !== 'search') continue;
+      if (!scene.results.some((result) => !result.opened && result.url.replace(/\/$/, '') === url))
+        continue;
+      this.replace(beat, {
+        lastSeq: event.seq,
+        scene: {
+          ...scene,
+          results: scene.results.map((result) =>
+            result.url.replace(/\/$/, '') === url ? { ...result, opened: true } : result,
+          ),
+        },
+      });
+    }
   }
 
   private onToolProgress(event: EventOf<'tool.progress'>): void {

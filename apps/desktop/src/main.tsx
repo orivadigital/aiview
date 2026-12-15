@@ -1,7 +1,7 @@
 import '@fontsource-variable/inter';
 import '@aiview/ui/styles.css';
 import { claudeCode } from '@aiview/connector-claude-code';
-import { DemoConnector, Engine } from '@aiview/engine';
+import { DemoConnector, demoNarrator, Engine } from '@aiview/engine';
 import { App, localClient, setLinkOpener, useAiview } from '@aiview/ui';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -21,6 +21,8 @@ if (inTauri()) {
 // With nothing connected yet, or when asked, show the scripted agents.
 if (!inTauri() || params.has('demo')) {
   engine.use(new DemoConnector({ speed: Number(params.get('speed')) || 1 }));
+  // The demo explains its own scenes from a script. `?narrator=off` shows it without one.
+  if (params.get('narrator') !== 'off') engine.narrateWith(demoNarrator());
 }
 
 // Handy for screenshots and docs: ?theme=dark&lens=builder&lang=pt-BR
