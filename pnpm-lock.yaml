@@ -29,9 +29,18 @@ importers:
 
   apps/desktop:
     dependencies:
+      '@aiview/connector-acp':
+        specifier: workspace:*
+        version: link:../../packages/connector-acp
       '@aiview/connector-claude-code':
         specifier: workspace:*
         version: link:../../packages/connector-claude-code
+      '@aiview/connector-codex':
+        specifier: workspace:*
+        version: link:../../packages/connector-codex
+      '@aiview/connector-gemini':
+        specifier: workspace:*
+        version: link:../../packages/connector-gemini
       '@aiview/engine':
         specifier: workspace:*
         version: link:../../packages/engine
@@ -79,7 +88,46 @@ importers:
         specifier: ^8.4.3
         version: 8.4.3(@types/node@26.6.12)(yaml@2.9.1)
 
+  packages/connector-acp:
+    dependencies:
+      '@aiview/engine':
+        specifier: workspace:*
+        version: link:../engine
+      '@aiview/protocol':
+        specifier: workspace:*
+        version: link:../protocol
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.12
+        version: 26.6.12
+
   packages/connector-claude-code:
+    dependencies:
+      '@aiview/engine':
+        specifier: workspace:*
+        version: link:../engine
+      '@aiview/protocol':
+        specifier: workspace:*
+        version: link:../protocol
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.12
+        version: 26.6.12
+
+  packages/connector-codex:
+    dependencies:
+      '@aiview/engine':
+        specifier: workspace:*
+        version: link:../engine
+      '@aiview/protocol':
+        specifier: workspace:*
+        version: link:../protocol
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.12
+        version: 26.6.12
+
+  packages/connector-gemini:
     dependencies:
       '@aiview/engine':
         specifier: workspace:*

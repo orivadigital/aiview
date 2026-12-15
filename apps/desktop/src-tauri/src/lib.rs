@@ -10,6 +10,7 @@ use tauri::Manager;
 
 mod hooks;
 mod providers;
+mod store;
 mod tail;
 mod watch;
 
@@ -26,6 +27,9 @@ pub fn run() {
         )
         .invoke_handler(tauri::generate_handler![
             watch::watch,
+            store::store_append,
+            store::store_reset,
+            store::store_load,
             hooks::hook_reply,
             hooks::control_status,
             hooks::control_connect,

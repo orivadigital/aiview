@@ -1,21 +1,9 @@
-import type { Connector, ConnectorContext } from '@aiview/engine';
+import type { Connector, ConnectorContext, LineFeed } from '@aiview/engine';
 import { NO_CAPABILITIES } from '@aiview/protocol';
 import { ClaudeCodeControl, CONTROL, type ControlOptions, type HookFeed } from './control';
 import { ClaudeCodeTranscript } from './transcript';
 
-/** New lines appended to one transcript file. */
-export interface LineBatch {
-  file: string;
-  lines: string[];
-}
-
-/**
- * Whatever delivers transcript lines: the desktop app's Rust watcher, the
- * Node watcher in `@aiview/connector-claude-code/node`, or a test.
- */
-export interface LineFeed {
-  subscribe(listener: (batch: LineBatch) => void): () => void | Promise<void>;
-}
+export type { LineBatch, LineFeed } from '@aiview/engine';
 
 const SUBAGENT_FILE = /([^\\/]+)[\\/]subagents[\\/]agent-([^\\/]+)\.jsonl$/;
 const SESSION_FILE = /([^\\/]+)\.jsonl$/;
@@ -54,12 +42,13 @@ export function claudeCode(feed: LineFeed, hooks?: HookFeed, options?: ControlOp
         control = new ClaudeCodeControl(context, options);
         unhook = hooks.subscribe((call) => control!.handle(call));
       }
-      unsubscribe = feed.subscribe(({ file, lines }) => {
+      unsubscribe = feed.subscribe(({ file, lines, start }) => {
         const identity = identify(file);
         if (!identity) return;
         let transcript = transcripts.get(file);
-        if (!transcript) {
-          transcript = new ClaudeCodeTranscript(identity.sessionId, identity.agentId);
+        // A file read again from its first line (after a restart, or rewritten) tells its story anew.
+        if (!transcript || start) {
+          transcript = new ClaudeCodeTranscript(identity.sessionId, identity.agentId, start);
           transcripts.set(file, transcript);
         }
         for (const line of lines) {

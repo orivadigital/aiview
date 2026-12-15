@@ -14,7 +14,10 @@
     "tauri": "tauri"
   },
   "dependencies": {
+    "@aiview/connector-acp": "workspace:*",
     "@aiview/connector-claude-code": "workspace:*",
+    "@aiview/connector-codex": "workspace:*",
+    "@aiview/connector-gemini": "workspace:*",
     "@aiview/engine": "workspace:*",
     "@aiview/narrator": "workspace:*",
     "@aiview/protocol": "workspace:*",

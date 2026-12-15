@@ -65,6 +65,12 @@ Scenes move while the action runs. Connectors whose agent streams output emit `t
 
 **Lenses** are not three pipelines. A beat carries everything (phrase, scene, facts, raw payload) and the interface chooses how much to show.
 
+## Sessions between runs
+
+The engine keeps each session's log through a `SessionStore` it is given: `append(sessionId, events)` and `reset(sessionId)`. The desktop app's store is one file per session in the app's data folder, one event per line. At start the 40 most recent sessions come back (`engine.restore`), shown at rest: nothing running, nothing waiting for an answer. Sessions untouched for 30 days are forgotten.
+
+Many agents keep their own records, and a connector may read them again from the top after a restart. It says so with `fresh: true` on `session.started`, and the engine replaces what it remembered with what is read, so nothing is shown twice.
+
 ## Connectors
 
 A connector implements one small interface (`Connector` in `@aiview/engine`): `start`, `stop`, a `capabilities` declaration, and optionally `command`. See [connectors.md](connectors.md).
