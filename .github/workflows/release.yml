@@ -33,7 +33,7 @@ jobs:
           - { name: Windows, os: windows-latest, args: "", target: "" }
           - { name: "Linux (deb, rpm, AppImage)", os: ubuntu-22.04, args: "", target: "" }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Linux packages
         if: runner.os == 'Linux'
         run: |
