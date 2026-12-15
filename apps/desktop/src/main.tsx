@@ -1,13 +1,16 @@
 import '@fontsource-variable/inter';
 import '@aiview/ui/styles.css';
+import { grokBuild } from '@aiview/connector-acp';
 import { claudeCode } from '@aiview/connector-claude-code';
+import { codex } from '@aiview/connector-codex';
+import { gemini } from '@aiview/connector-gemini';
 import { DemoConnector, demoNarrator, Engine } from '@aiview/engine';
 import { App, localClient, setLinkOpener, useAiview } from '@aiview/ui';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { askBeforeRisky, nativeControl, previewControl } from './control';
 import { narratorDesk, nativeKeys } from './narrator';
-import { inTauri, nativeLines } from './native';
+import { inTauri, nativeFiles, nativeLines } from './native';
 import { previewKeys } from './preview';
 import { nativeStore, restoreSessions } from './store';
 
@@ -34,6 +37,12 @@ if (claude) {
       },
     }),
   );
+}
+// The other agents are watched the same way, from the records each one already keeps.
+if (inTauri()) {
+  engine.use(codex(nativeLines('codex')));
+  engine.use(grokBuild(nativeLines('grok')));
+  engine.use(gemini(nativeFiles('gemini')));
 }
 // With nothing connected yet, or when asked, show the scripted agents.
 if (!inTauri() || params.has('demo')) {

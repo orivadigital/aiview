@@ -1,0 +1,25 @@
+{
+  "name": "@aiview/connector-acp",
+  "version": "0.0.0",
+  "description": "Reads Agent Client Protocol traffic for AIView. Also how Grok Build sessions are watched.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "src"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@aiview/engine": "workspace:*",
+    "@aiview/protocol": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12"
+  }
+}

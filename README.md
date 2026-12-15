@@ -111,13 +111,13 @@ For what the code actually _does_, what each test checks, and the agent's thinki
 
 |                                                                 |  Watch  |     Approve and stop      |
 | --------------------------------------------------------------- | :-----: | :-----------------------: |
-| Claude Code (and any app that runs it, such as T3 Code or Orca) |   ✅    |           Next            |
-| Codex                                                           | Planned |          Planned          |
-| Gemini CLI / Antigravity                                        | Planned |          Planned          |
-| Grok Build (xAI)                                                | Planned |          Planned          |
-| DeepSeek, and other models through their harnesses              | Planned |          Planned          |
-| Any agent speaking ACP, AG-UI or OpenTelemetry GenAI            | Planned | Where the protocol allows |
-| Any tool call through an MCP proxy                              | Planned |          Planned          |
+| Claude Code (and any app that runs it, such as T3 Code or Orca) |   ✅    |            ✅             |
+| Codex (CLI, IDE extension and app)                              |   ✅    |          Planned          |
+| Gemini CLI                                                      |   ✅    |          Planned          |
+| Grok Build (xAI)                                                |   ✅    |          Planned          |
+| DeepSeek, and other models run through Claude Code              |   ✅    |            ✅             |
+| Any agent that keeps an ACP log                                 |   ✅    | Where the protocol allows |
+| Antigravity, AG-UI, OpenTelemetry GenAI, MCP proxy              | Planned |          Planned          |
 
 AIView only offers a control when the agent can honour it. If it can watch an agent but not stop it, it says so.
 
@@ -136,7 +136,7 @@ pnpm dev          # the desktop app
 pnpm dev:web      # or just the interface in a browser, with demo agents
 ```
 
-Start Claude Code anywhere on your computer and it appears in AIView. To see the built-in demo agents instead, open `http://127.0.0.1:1420/?demo` after `pnpm dev:web`.
+Start Claude Code, Codex, Gemini CLI or Grok Build anywhere on your computer and it appears in AIView. To see the built-in demo agents instead, open `http://127.0.0.1:1420/?demo` after `pnpm dev:web`.
 
 ## How it works
 
@@ -159,6 +159,9 @@ The desktop app is a thin Rust shell (Tauri): a few megabytes, light on memory, 
 | [`@aiview/protocol`](packages/protocol)                           | The event contract                 |
 | [`@aiview/engine`](packages/engine)                               | Events in, human-readable view out |
 | [`@aiview/connector-claude-code`](packages/connector-claude-code) | Claude Code                        |
+| [`@aiview/connector-codex`](packages/connector-codex)             | Codex                              |
+| [`@aiview/connector-gemini`](packages/connector-gemini)           | Gemini CLI                         |
+| [`@aiview/connector-acp`](packages/connector-acp)                 | ACP, and Grok Build through it     |
 | [`@aiview/narrator`](packages/narrator)                           | Plain-word explanations, cheaply   |
 | [`@aiview/ui`](packages/ui)                                       | The interface                      |
 | [`apps/desktop`](apps/desktop)                                    | The desktop app                    |
@@ -168,7 +171,7 @@ The desktop app is a thin Rust shell (Tauri): a few megabytes, light on memory, 
 - [x] **Foundation.** Event contract, engine, the three lenses, light and dark, English and Portuguese, desktop app.
 - [x] **Engine.** Sessions that survive a restart, every action as a scene, explanations in plain words from your own AI or a local model.
 - [x] **Control.** Pause, allow and deny from AIView, graded by risk, through Claude Code's hooks. See [docs/control.md](docs/control.md). Editing an action before allowing it comes later.
-- [ ] **Connectors.** Codex, Gemini / Antigravity, Grok Build, ACP, AG-UI, OpenTelemetry, MCP proxy, VS Code extension.
+- [x] **Connectors.** Codex, Gemini CLI, Grok Build and ACP logs, next to Claude Code. See [docs/connectors.md](docs/connectors.md). Still to come: Antigravity, AG-UI, OpenTelemetry, an MCP proxy.
 - [ ] **Stages.** Purpose-built views that appear on their own: a live map of your app's backend, a research evidence map, plans, data, design, media, games, security, and a control room for many agents.
 - [ ] **Launch.** Signed installers, auto-update, website, plugin gallery.
 

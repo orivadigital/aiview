@@ -3,6 +3,7 @@ export * from './demo';
 export * from './demo-narrator';
 export * from './describe';
 export * from './engine';
+export * from './feeds';
 export * from './narrator';
 export * from './phrases';
 export * from './risk';

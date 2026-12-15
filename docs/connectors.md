@@ -1,4 +1,28 @@
-# Writing a connector
+# Connectors
+
+## What ships
+
+| Agent                    | Package                    | How it is watched                                               | Control                           |
+| ------------------------ | -------------------------- | --------------------------------------------------------------- | --------------------------------- |
+| Claude Code              | `connector-claude-code`    | Transcripts under `~/.claude/projects` (or `CLAUDE_CONFIG_DIR`) | Pause, allow, deny, through hooks |
+| Codex                    | `connector-codex`          | Rollouts under `~/.codex/sessions` (or `CODEX_HOME`)            | Watch only                        |
+| Gemini CLI               | `connector-gemini`         | Session files under `~/.gemini/tmp/<project>/chats`             | Watch only                        |
+| Grok Build               | `connector-acp`            | ACP update logs under `~/.grok/sessions`                        | Watch only                        |
+| Anything with an ACP log | `connector-acp` (`acpLog`) | JSON-RPC or bare `session/update` lines                         | Watch only                        |
+
+**DeepSeek, and other models with an Anthropic-compatible endpoint,** are usually run through Claude Code pointed at that endpoint. Claude Code writes the same transcripts whichever model answers, so those sessions appear through the Claude Code connector, control included, and the model's own name is shown.
+
+**Apps that run these agents** (T3 Code, Orca and the like) need nothing of their own: the agent underneath keeps its records in the same place.
+
+Notes on each:
+
+- **Codex** says most things twice in a rollout: what was sent to the model and what was shown to the person. Prompts, replies and thoughts are taken from what was shown, tool calls from what was sent. A patch that touches three files becomes three steps.
+- **Gemini CLI** rewrites one JSON file per session instead of appending to a log. The file is read again in full when it changes and only what is new is reported. The folder a session runs in is not in the file, so those sessions are titled by their first request.
+- **Grok Build** records ACP updates, so it shares its parser with every other ACP agent. `AcpLog` also follows live JSON-RPC traffic, permission questions and answers included, which is what an editor-side bridge will use.
+
+How sure this is: the Claude Code connector was checked against real sessions. The Codex, Gemini and Grok parsers were written from each format's published description and from open-source readers of it, and are tested against fixtures built the same way, not yet against recordings from every version in the wild. Each one skips what it does not recognise. If a session looks wrong, a few lines of the file in an issue is all that is needed to fix it.
+
+## Writing a connector
 
 A connector watches one kind of agent and reports what it does. Most are a parser of a few dozen lines.
 
@@ -50,4 +74,4 @@ That is enough for AIView to show "Running the tests", grade its risk, and place
 
 ## Try it
 
-`packages/connector-claude-code` is the reference: `transcript.ts` is the parser, `connector.ts` wires it to a source of lines, `test/` has the fixture.
+`packages/connector-claude-code` is the reference: `transcript.ts` is the parser, `connector.ts` wires it to a source of lines, `test/` has the fixture. `packages/connector-codex` is the smallest complete one. For an agent that rewrites a file instead of appending to it, see `packages/connector-gemini`.

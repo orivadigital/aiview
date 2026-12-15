@@ -1,23 +1,9 @@
-import type { Connector, ConnectorContext } from '@aiview/engine';
+import type { Connector, ConnectorContext, LineFeed } from '@aiview/engine';
 import { NO_CAPABILITIES } from '@aiview/protocol';
 import { ClaudeCodeControl, CONTROL, type ControlOptions, type HookFeed } from './control';
 import { ClaudeCodeTranscript } from './transcript';
 
-/** New lines appended to one transcript file. */
-export interface LineBatch {
-  file: string;
-  lines: string[];
-  /** These lines begin at the first line of the file. */
-  start?: boolean;
-}
-
-/**
- * Whatever delivers transcript lines: the desktop app's Rust watcher, the
- * Node watcher in `@aiview/connector-claude-code/node`, or a test.
- */
-export interface LineFeed {
-  subscribe(listener: (batch: LineBatch) => void): () => void | Promise<void>;
-}
+export type { LineBatch, LineFeed } from '@aiview/engine';
 
 const SUBAGENT_FILE = /([^\\/]+)[\\/]subagents[\\/]agent-([^\\/]+)\.jsonl$/;
 const SESSION_FILE = /([^\\/]+)\.jsonl$/;

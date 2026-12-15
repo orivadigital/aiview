@@ -140,6 +140,102 @@ pub fn claude_code_transcripts(root: &Path) -> Vec<PathBuf> {
     files
 }
 
+/// Codex keeps `<root>/<year>/<month>/<day>/rollout-*.jsonl`. Only the last few
+/// days are looked at: a session is not resumed into a folder from last month.
+pub fn codex_rollouts(root: &Path) -> Vec<PathBuf> {
+    let mut days = Vec::new();
+    for year in entries(root) {
+        for month in entries(&year) {
+            days.extend(entries(&month).into_iter().filter(|day| day.is_dir()));
+        }
+    }
+    days.sort();
+    days.iter()
+        .rev()
+        .take(4)
+        .flat_map(|day| entries(day))
+        .filter(|file| is_jsonl(file) && named(file, "rollout-"))
+        .collect()
+}
+
+/// Grok Build keeps `<root>/<folder>/<session>/updates.jsonl`.
+pub fn grok_updates(root: &Path) -> Vec<PathBuf> {
+    entries(root)
+        .iter()
+        .flat_map(|folder| entries(folder))
+        .map(|session| session.join("updates.jsonl"))
+        .filter(|file| file.is_file())
+        .collect()
+}
+
+/// Gemini CLI keeps `<root>/<project>/chats/session-*.json`.
+pub fn gemini_sessions(root: &Path) -> Vec<PathBuf> {
+    entries(root)
+        .iter()
+        .flat_map(|project| entries(&project.join("chats")))
+        .filter(|file| file.extension().is_some_and(|ext| ext == "json") && named(file, "session-"))
+        .collect()
+}
+
+fn named(path: &Path, prefix: &str) -> bool {
+    path.file_name()
+        .and_then(|name| name.to_str())
+        .is_some_and(|name| name.starts_with(prefix))
+}
+
+/// A file read whole is capped: a conversation larger than this is not one a
+/// person follows live, and the window should not be handed tens of megabytes.
+const MAX_WHOLE: u64 = 12 * 1024 * 1024;
+
+/// Follows files that are rewritten in place and yields each one's full text
+/// whenever it changes.
+pub struct Rereader {
+    seen: HashMap<PathBuf, (u64, Option<SystemTime>)>,
+    first_scan: bool,
+    recent: Duration,
+}
+
+impl Rereader {
+    pub fn new(recent: Duration) -> Self {
+        Self {
+            seen: HashMap::new(),
+            first_scan: true,
+            recent,
+        }
+    }
+
+    pub fn poll(&mut self, files: &[PathBuf]) -> Vec<(PathBuf, String)> {
+        let now = SystemTime::now();
+        let mut changed = Vec::new();
+        for file in files {
+            let Ok(meta) = fs::metadata(file) else {
+                continue;
+            };
+            let stamp = (meta.len(), meta.modified().ok());
+            let known = self.seen.get(file);
+            if known == Some(&stamp) {
+                continue;
+            }
+            // On the first scan, sessions nobody has touched for a while stay quiet until they change.
+            let old = self.first_scan
+                && known.is_none()
+                && stamp
+                    .1
+                    .and_then(|modified| now.duration_since(modified).ok())
+                    .is_some_and(|age| age > self.recent);
+            self.seen.insert(file.clone(), stamp);
+            if old || stamp.0 > MAX_WHOLE {
+                continue;
+            }
+            if let Ok(text) = fs::read_to_string(file) {
+                changed.push((file.clone(), text));
+            }
+        }
+        self.first_scan = false;
+        changed
+    }
+}
+
 fn is_jsonl(path: &Path) -> bool {
     path.extension().is_some_and(|ext| ext == "jsonl")
 }
@@ -243,5 +339,40 @@ mod tests {
         found.sort();
         assert_eq!(found.len(), 2);
         assert!(found.iter().all(|p| is_jsonl(p)));
+    }
+
+    #[test]
+    fn finds_codex_grok_and_gemini_sessions() {
+        let root = temp("others");
+        let day = root.join("codex").join("2026").join("12").join("15");
+        fs::create_dir_all(&day).unwrap();
+        append(&day.join("rollout-2026-12-15T01-02-03-abc.jsonl"), b"{}\n");
+        append(&day.join("notes.jsonl"), b"{}\n");
+        assert_eq!(codex_rollouts(&root.join("codex")).len(), 1);
+
+        let session = root.join("grok").join("%2Fhome%2Fme").join("s1");
+        fs::create_dir_all(&session).unwrap();
+        append(&session.join("updates.jsonl"), b"{}\n");
+        append(&session.join("summary.json"), b"{}");
+        assert_eq!(grok_updates(&root.join("grok")).len(), 1);
+
+        let chats = root.join("gemini").join("ab12").join("chats");
+        fs::create_dir_all(&chats).unwrap();
+        append(&chats.join("session-2026-12-15T04-20-9f8e.json"), b"{}");
+        append(&chats.join("other.json"), b"{}");
+        assert_eq!(gemini_sessions(&root.join("gemini")).len(), 1);
+    }
+
+    #[test]
+    fn rewritten_files_are_handed_over_whole_each_time_they_change() {
+        let dir = temp("whole");
+        let file = dir.join("session-1.json");
+        let mut rereader = Rereader::new(Duration::from_secs(60));
+        fs::write(&file, "{\"messages\":[]}").unwrap();
+        assert_eq!(rereader.poll(std::slice::from_ref(&file)).len(), 1);
+        assert!(rereader.poll(std::slice::from_ref(&file)).is_empty());
+        fs::write(&file, "{\"messages\":[{\"id\":\"a\"}]}").unwrap();
+        let changed = rereader.poll(&[file]);
+        assert!(changed[0].1.contains("\"a\""));
     }
 }
