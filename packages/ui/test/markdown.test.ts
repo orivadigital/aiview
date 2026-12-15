@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { plainText, readInline, readMarkdown } from '../src/markdown';
+import { plainText, readInline, readMarkdown } from '../src/md';
 
 describe('readMarkdown', () => {
   it('reads the shapes agents write most', () => {
