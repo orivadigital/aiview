@@ -5,6 +5,7 @@ import { claudeCode } from '@aiview/connector-claude-code';
 import { codex } from '@aiview/connector-codex';
 import { gemini } from '@aiview/connector-gemini';
 import { DemoConnector, demoNarrator, Engine, LOCALES, type Locale } from '@aiview/engine';
+import { isOwnQuestion } from '@aiview/narrator';
 import { App, localClient, setLinkOpener, useAiview } from '@aiview/ui';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -19,30 +20,29 @@ const engine = new Engine({
   log: (level, message, detail) => console[level](message, detail ?? ''),
   // The installed app remembers sessions between runs. A browser preview does not.
   store: inTauri() ? nativeStore : undefined,
+  // Asking an agent app to explain leaves a session in its records. That is AIView, not the agent.
+  ignore: (event) => event.type === 'turn.started' && isOwnQuestion(event.prompt ?? ''),
 });
 
 if (inTauri()) {
   // The app window is not a browser: a link the person clicks opens in their own.
   setLinkOpener(openLink);
 }
-// Real agents: the Rust side follows their transcripts and hands us the lines. Once the person
-// connects Claude Code in Settings, its hooks also let them pause it and answer for it from here.
-const claude = inTauri() ? nativeControl('claude-code', 'Claude Code') : undefined;
-if (claude) {
-  engine.use(
-    claudeCode(nativeLines('claude-code'), claude.hooks, {
-      // Read at each call, so the switch in Settings takes effect at once.
-      get askBeforeRisky() {
-        return askBeforeRisky();
-      },
-    }),
-  );
-}
-// The other agents are watched the same way, from the records each one already keeps.
-if (inTauri()) {
-  engine.use(codex(nativeLines('codex')));
+// Real agents: the Rust side follows the records each one already keeps and hands us the lines.
+// Once the person connects an agent in Settings, its hooks also let them pause it and answer for
+// it from here. Grok Build offers no hooks, so it is only watched.
+const control = inTauri() ? nativeControl() : undefined;
+if (control) {
+  const options = {
+    // Read at each call, so the switch in Settings takes effect at once.
+    get askBeforeRisky() {
+      return askBeforeRisky();
+    },
+  };
+  engine.use(claudeCode(nativeLines('claude-code'), control.hooks('claude-code'), options));
+  engine.use(codex(nativeLines('codex'), control.hooks('codex'), options));
+  engine.use(gemini(nativeFiles('gemini'), control.hooks('gemini'), options));
   engine.use(grokBuild(nativeLines('grok')));
-  engine.use(gemini(nativeFiles('gemini')));
 }
 // With nothing connected yet, or when asked, show the scripted agents.
 if (!inTauri() || params.has('demo')) {
@@ -73,6 +73,6 @@ void (inTauri() ? restoreSessions(engine) : Promise.resolve())
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App client={localClient(engine)} narrator={desk} control={claude?.desk ?? previewControl} />
+    <App client={localClient(engine)} narrator={desk} control={control?.desk ?? previewControl} />
   </StrictMode>,
 );

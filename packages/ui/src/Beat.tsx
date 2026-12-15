@@ -1,6 +1,7 @@
 import { formatPhrase, formatRiskReason, type Locale } from '@aiview/engine';
 import type { Beat, Lens } from '@aiview/protocol';
 import { memo, useRef } from 'react';
+import { Markdown } from './Markdown';
 import { AskToExplain, useNarration } from './narration';
 import { SceneView } from './Scene';
 import { t } from './strings';
@@ -34,7 +35,7 @@ export const BeatRow = memo(function BeatRow({ beat, lens, locale }: Props) {
   if (beat.kind === 'talking') {
     return (
       <li className="av-beat av-said" data-helper={beat.agentId ? '' : undefined}>
-        <p>{beat.text}</p>
+        <Markdown text={beat.text ?? ''} />
       </li>
     );
   }

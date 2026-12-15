@@ -1,7 +1,10 @@
 /** Which wire format a provider speaks. */
-export type Wire = 'anthropic' | 'openai';
+export type Wire = 'anthropic' | 'openai' | 'cli';
 
-export type ProviderId = 'anthropic' | 'openai' | 'google' | 'xai' | 'deepseek' | 'local';
+/** An agent app on the person's computer that they are already signed in to. */
+export type LoginId = 'claude-code' | 'codex' | 'gemini-cli' | 'antigravity';
+
+export type ProviderId = LoginId | 'anthropic' | 'openai' | 'google' | 'xai' | 'deepseek' | 'local';
 
 /** One model at one setting: the quick explanation or the fuller one. */
 export interface Tier {
@@ -29,6 +32,12 @@ export interface Provider {
   keysUrl?: string;
   /** No key is needed (a model running on the person's machine). */
   keyless?: boolean;
+  /**
+   * Explanations go through the agent app the person already uses, with the
+   * login it already has: no key, nothing to set up. An empty model name means
+   * "whatever that app uses by default".
+   */
+  login?: boolean;
 }
 
 /**
@@ -38,7 +47,24 @@ export interface Provider {
  * can change either model in settings, and `listModels` tells them when a name
  * is no longer offered.
  */
+const login = (id: LoginId, name: string, quick: string, deep: string): Provider => ({
+  id,
+  name,
+  wire: 'cli',
+  baseUrl: '',
+  cap: 'max_tokens',
+  quick: { model: quick },
+  deep: { model: deep },
+  login: true,
+});
+
 export const PROVIDERS: Record<ProviderId, Provider> = {
+  // Model names here are the short names each app accepts on its command line.
+  'claude-code': login('claude-code', 'Claude', 'haiku', 'sonnet'),
+  // Codex and Antigravity pick the model of the person's plan; a name can still be typed in settings.
+  codex: login('codex', 'Codex', '', ''),
+  'gemini-cli': login('gemini-cli', 'Gemini', 'flash-lite', 'flash'),
+  antigravity: login('antigravity', 'Antigravity', '', ''),
   anthropic: {
     id: 'anthropic',
     name: 'Anthropic',
@@ -104,3 +130,6 @@ export const PROVIDERS: Record<ProviderId, Provider> = {
 };
 
 export const PROVIDER_IDS = Object.keys(PROVIDERS) as ProviderId[];
+
+/** The ones that use a login the person already has, in the order they are offered. */
+export const LOGIN_IDS = PROVIDER_IDS.filter((id) => PROVIDERS[id].login) as LoginId[];

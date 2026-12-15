@@ -1,4 +1,4 @@
-import type { HookCall, HookFeed } from '@aiview/connector-claude-code';
+import type { HookCall, HookFeed } from '@aiview/engine';
 import type { ControlDesk, ControlStatus } from '@aiview/ui';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
@@ -14,22 +14,33 @@ const ASK = 'aiview.control.askBeforeRisky';
 /** Whether the person wants to be asked before anything hard to undo. On unless they said otherwise. */
 export const askBeforeRisky = () => localStorage.getItem(ASK) !== 'off';
 
+/** The agents whose hooks AIView can add itself to. */
+export const CONTROLLED = [
+  { id: 'claude-code', name: 'Claude Code' },
+  { id: 'codex', name: 'Codex' },
+  { id: 'gemini', name: 'Gemini CLI' },
+];
+
 /**
- * Hook calls for one agent, as received by the native listener, plus the
- * screen that connects and disconnects it.
+ * Hook calls as received by the native listener, agent by agent, plus the
+ * screen that connects and disconnects each one.
  */
-export function nativeControl(agent: string, name: string): { hooks: HookFeed; desk: ControlDesk } {
-  let connected = false;
-  const status = async (): Promise<ControlStatus> => {
+export function nativeControl(agents = CONTROLLED): {
+  hooks(agent: string): HookFeed;
+  desk: ControlDesk;
+} {
+  const connected = new Set<string>();
+  const status = async (agent: string): Promise<ControlStatus> => {
     const now = await invoke<ControlStatus>('control_status', { agent });
-    connected = now.connected;
+    if (now.connected) connected.add(agent);
+    else connected.delete(agent);
     return now;
   };
   // Known before the first session appears, so its controls are right from the start.
-  void status().catch(() => {});
+  for (const agent of agents) void status(agent.id).catch(() => {});
 
-  const hooks: HookFeed = {
-    connected: () => connected,
+  const hooks = (agent: string): HookFeed => ({
+    connected: () => connected.has(agent),
     subscribe(listener) {
       const stop = listen<NativeCall>('aiview://hook', ({ payload }) => {
         if (payload.agent !== agent) return;
@@ -48,19 +59,19 @@ export function nativeControl(agent: string, name: string): { hooks: HookFeed; d
             }),
         };
         // A call arriving proves the agent is connected, whatever the last check said.
-        connected = true;
+        connected.add(agent);
         listener(call);
       });
       return async () => (await stop)();
     },
-  };
+  });
 
   const desk: ControlDesk = {
-    agents: [{ id: agent, name }],
+    agents,
     status,
-    async connect(_agent, on) {
+    async connect(agent, on) {
       await invoke('control_connect', { agent, on });
-      await status();
+      await status(agent);
     },
     askBeforeRisky,
     setAskBeforeRisky: (on) => localStorage.setItem(ASK, on ? 'on' : 'off'),
@@ -70,8 +81,16 @@ export function nativeControl(agent: string, name: string): { hooks: HookFeed; d
 
 /** The control screen in a plain browser: it can be looked at, and says it needs the app. */
 export const previewControl: ControlDesk = {
-  agents: [{ id: 'claude-code', name: 'Claude Code' }],
-  status: async () => ({ available: false, connected: false, settings: '~/.claude/settings.json' }),
+  agents: CONTROLLED,
+  status: async (agent) => ({
+    available: false,
+    connected: false,
+    settings: {
+      'claude-code': '~/.claude/settings.json',
+      codex: '~/.codex/hooks.json',
+      gemini: '~/.gemini/settings.json',
+    }[agent] as string,
+  }),
   connect: async () => {},
   askBeforeRisky,
   setAskBeforeRisky: (on) => localStorage.setItem(ASK, on ? 'on' : 'off'),

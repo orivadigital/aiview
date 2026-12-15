@@ -37,10 +37,25 @@ If the person answers in the terminal instead, the card in AIView clears itself 
 - Calls that say they come from a web page (an `Origin` header) are refused, so a site open in a browser cannot pose as Claude Code.
 - A call that is refused, malformed or unanswered is "no opinion", never "allow".
 
+## Codex and Gemini CLI
+
+Both offer a hook before a tool runs, but only as a command to run, not as an address to call. Their entry therefore runs AIView's own program as a go-between: `aiview --aiview-hook <agent> <folder>` reads the call on standard input, passes it to the listener with the secret, and prints the answer. With AIView closed it prints nothing, which both agents read as "no opinion".
+
+| Agent      | File changed              | Moments                           | What AIView can answer                       |
+| ---------- | ------------------------- | --------------------------------- | -------------------------------------------- |
+| Codex      | `~/.codex/hooks.json`     | `PreToolUse`, `PermissionRequest` | allow, deny (the format Claude Code defined) |
+| Gemini CLI | `~/.gemini/settings.json` | `BeforeTool`                      | allow, deny with a reason                    |
+
+- Codex skips a new hook until the person trusts it: type `/hooks` in Codex once after connecting. The settings screen says so.
+- Codex does not call hooks for its hosted web search, so that is watched but cannot be stopped.
+- Gemini CLI has no separate "about to ask the person" moment. AIView stops what is never allowed and asks first before what is hard to undo; Gemini CLI's own confirmations still appear in Gemini CLI.
+
 ## Other agents
 
-A connector gains control by declaring it in its `capabilities` and implementing `command()`. The decision card, the Pause button and the grades are shared; only the way of reaching the agent differs. See [connectors.md](connectors.md).
+A connector gains control by handing a `HookDialect` to the engine's `HookControl`: how a call from that agent reads, and how allow and deny are spelled for it. The decision card, the Pause button and the grades are shared. Antigravity, OpenCode and Pi each offer a point to step in before a tool runs (hooks for the first, a plugin file for the other two); they need a connector that reads their sessions first. See [connectors.md](connectors.md).
 
 ## What has been checked
 
 The decision logic is covered by tests that drive it through the engine. The listener and the settings edit are covered by Rust tests, and the whole path was exercised on Linux by calling the running app the way Claude Code does. It has not yet been exercised against a live Claude Code session.
+
+For Codex and Gemini CLI the same holds: the dialects, the settings edit and the go-between are covered by tests (the go-between against a real local listener), written from each agent's published hook reference in December 2026. Neither has been driven by the live agent yet, and the command line of the go-between has not been tried under the shell Codex uses on Windows.

@@ -1,6 +1,8 @@
 import type { Locale } from '@aiview/engine';
 import {
   DEFAULT_SETTINGS,
+  LOGIN_IDS,
+  type LoginId,
   type NarratorSettings,
   PROVIDER_IDS,
   PROVIDERS,
@@ -132,6 +134,9 @@ function ControlSettings({
                     agent: agent.name,
                   })}
             </p>
+            {now?.connected && agent.id === 'codex' && (
+              <p className="av-hint">{t(locale, 'ctl.note.codex')}</p>
+            )}
           </div>
         );
       })}
@@ -196,6 +201,7 @@ function ExplainSettings({ desk, locale, onClose }: Props) {
   const [on, setOn] = useState(saved !== undefined);
   const [draft, setDraft] = useState<NarratorSettings>(saved ?? DEFAULT_SETTINGS);
   const [hasKey, setHasKey] = useState<boolean>();
+  const [logins, setLogins] = useState<LoginId[]>();
   const [key, setKey] = useState('');
   const [check, setCheck] = useState<Check>({ state: 'idle' });
   const state = useSyncExternalStore(desk.subscribe, () => desk.state());
@@ -220,7 +226,30 @@ function ExplainSettings({ desk, locale, onClose }: Props) {
     };
   }, [desk, draft.provider]);
 
-  const ready = provider.keyless ? Boolean(resolved.quick.model) : Boolean(hasKey || key.trim());
+  // Someone setting this up for the first time starts on an app they are already signed in to.
+  useEffect(() => {
+    let current = true;
+    desk.logins().then(
+      (found) => {
+        if (!current) return;
+        setLogins(found);
+        const first = found[0];
+        if (!saved && first) setDraft((before) => ({ ...before, provider: first }));
+      },
+      () => current && setLogins([]),
+    );
+    return () => {
+      current = false;
+    };
+  }, [desk, saved]);
+
+  const ready = provider.login
+    ? Boolean(logins?.includes(provider.id as LoginId))
+    : provider.keyless
+      ? Boolean(resolved.quick.model)
+      : Boolean(hasKey || key.trim());
+  const pick = (id: ProviderId) =>
+    change({ provider: id, quickModel: undefined, deepModel: undefined });
 
   /** Saves a newly pasted key before anything that needs it. */
   const storeKey = async () => {
@@ -277,20 +306,34 @@ function ExplainSettings({ desk, locale, onClose }: Props) {
 
       {on && (
         <>
+          <Field label={t(locale, 'set.login')}>
+            <div className="av-choices">
+              {LOGIN_IDS.map((id) => {
+                const here = logins?.includes(id) ?? false;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={draft.provider === id}
+                    disabled={!here}
+                    title={here ? undefined : t(locale, 'set.login_none')}
+                    onClick={() => pick(id)}
+                  >
+                    {PROVIDERS[id].name}
+                  </button>
+                );
+              })}
+            </div>
+          </Field>
+
           <Field label={t(locale, 'set.provider')}>
             <div className="av-choices">
-              {PROVIDER_IDS.map((id) => (
+              {PROVIDER_IDS.filter((id) => !PROVIDERS[id].login).map((id) => (
                 <button
                   key={id}
                   type="button"
                   aria-pressed={draft.provider === id}
-                  onClick={() =>
-                    change({
-                      provider: id as ProviderId,
-                      quickModel: undefined,
-                      deepModel: undefined,
-                    })
-                  }
+                  onClick={() => pick(id)}
                 >
                   {id === 'local' ? t(locale, 'set.local') : PROVIDERS[id].name}
                 </button>
@@ -298,7 +341,11 @@ function ExplainSettings({ desk, locale, onClose }: Props) {
             </div>
           </Field>
 
-          {provider.keyless ? (
+          {provider.login ? (
+            <p className="av-hint av-login-hint">
+              {t(locale, 'set.login_hint', { name: provider.name })}
+            </p>
+          ) : provider.keyless ? (
             <Field label={t(locale, 'set.address')} hint={t(locale, 'set.address_hint')}>
               <input
                 type="url"
@@ -341,7 +388,11 @@ function ExplainSettings({ desk, locale, onClose }: Props) {
             <Field label={t(locale, 'set.quick')} hint={t(locale, 'set.quick_hint')}>
               <input
                 value={draft.quickModel ?? provider.quick.model}
-                placeholder={provider.keyless ? 'qwen3:8b' : provider.quick.model}
+                placeholder={
+                  provider.keyless
+                    ? 'qwen3:8b'
+                    : provider.quick.model || t(locale, 'set.model_default')
+                }
                 onChange={(event) => change({ quickModel: event.target.value.trim() || undefined })}
                 spellCheck={false}
               />
@@ -349,7 +400,7 @@ function ExplainSettings({ desk, locale, onClose }: Props) {
             <Field label={t(locale, 'set.deep')} hint={t(locale, 'set.deep_hint')}>
               <input
                 value={draft.deepModel ?? resolved.deep.model}
-                placeholder={provider.deep.model}
+                placeholder={provider.deep.model || t(locale, 'set.model_default')}
                 onChange={(event) => change({ deepModel: event.target.value.trim() || undefined })}
                 spellCheck={false}
               />

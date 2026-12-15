@@ -56,6 +56,8 @@ export const es: Record<Key, string> = {
   'ctl.connected':
     'Conectado. Las sesiones nuevas consultan a AIView antes de actuar; las ya abiertas necesitan reiniciarse.',
   'ctl.unavailable': 'El control necesita la app instalada.',
+  'ctl.note.codex':
+    'En Codex, escribe /hooks una vez y confía en la entrada de AIView. Codex la ignora hasta que lo hagas.',
   'ctl.tier1': 'Cotidiano',
   'ctl.tier1_what': 'Leer, editar archivos del proyecto, ejecutar pruebas. Nunca se interrumpe.',
   'ctl.tier2': 'Sale de este equipo',
@@ -79,7 +81,12 @@ export const es: Record<Key, string> = {
   'set.about':
     'AIView puede pedirle a tu propia IA que explique el código, los resultados de las pruebas y lo que piensa el agente. Usa un modelo ligero y los menos tokens posibles.',
   'set.on': 'Explicar con mi IA',
-  'set.provider': 'Qué IA',
+  'set.login': 'Ya con sesión iniciada en este equipo',
+  'set.login_hint':
+    'Usa la sesión que {name} ya tiene en este equipo. Nada que pegar. Las explicaciones cuentan en los límites de tu plan.',
+  'set.login_none': 'No se encontró en este equipo',
+  'set.model_default': 'Elegido por la app',
+  'set.provider': 'Con clave de API',
   'set.local': 'En este equipo',
   'set.key': 'Clave de API',
   'set.key_paste': 'Pega tu clave',
@@ -113,6 +120,10 @@ export const es: Record<Key, string> = {
   'set.save': 'Guardar',
   'trouble.key': 'Tu IA rechazó la clave. Revísala en Ajustes.',
   'trouble.model': 'Tu IA no conoce el modelo elegido. Revísalo en Ajustes.',
+  'trouble.missing':
+    'La app elegida para las explicaciones no se encontró en este equipo. Revísalo en Ajustes.',
+  'trouble.login':
+    'La app elegida para las explicaciones te pide iniciar sesión otra vez. Ábrela una vez y vuelve aquí.',
   'trouble.spent':
     'Se acabaron los tokens de hoy para explicaciones. Pulsa «Explicar» donde quieras una.',
   'told.ask': 'Explicar',
@@ -152,6 +163,10 @@ export const es: Record<Key, string> = {
   'find.none': 'No se encontró nada',
   'stage.label': 'Formas de ver esta sesión',
   'stage.live': 'En vivo',
+  'stage.history': 'Historial',
+  'live.asked': 'Pediste',
+  'live.before': 'Justo antes',
+  'live.quiet': 'Nada que mostrar todavía. Aparece aquí en cuanto el agente actúe.',
   'stage.plan': 'Plan',
   'stage.kitchen': 'Mapa de la app',
   'stage.research': 'Investigación',

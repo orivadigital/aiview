@@ -1,13 +1,13 @@
 import { formatPhrase } from '@aiview/engine';
-import type { StageType } from '@aiview/protocol';
 import { type Command, LENSES, type SessionView } from '@aiview/protocol';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ApprovalCard } from './Approval';
 import { BeatRow } from './Beat';
 import type { AiviewClient } from './client';
+import { Monitor } from './Monitor';
 import { type Narrate, NarrateContext } from './narration';
 import { Overview } from './Overview';
-import { StageTabs, StageView } from './Stages';
+import { StageTabs, StageView, type Tab } from './Stages';
 import { useAiview } from './store';
 import { t } from './strings';
 
@@ -18,7 +18,8 @@ export function Stage({ client }: { client: AiviewClient }) {
   const locale = useAiview((s) => s.locale);
   const lens = useAiview((s) => s.lens);
   const overview = useAiview((s) => s.overview);
-  const [tab, setTab] = useState<StageType | 'live'>('live');
+  // The session as it happens comes first; the history and the stages are a click away.
+  const [tab, setTab] = useState<Tab>('live');
   // The beat the person asked to be shown, from a stage. Counted so the same one can be asked twice.
   const [focus, setFocus] = useState<{ beatId: string; n: number }>();
   const sessionId = live?.id;
@@ -44,7 +45,7 @@ export function Stage({ client }: { client: AiviewClient }) {
   // A stage is there only while the session has something for it.
   const stage = session.stages.find((candidate) => candidate.type === tab);
   const jump = (beatId: string) => {
-    setTab('live');
+    setTab('history');
     setFocus((before) => ({ beatId, n: (before?.n ?? 0) + 1 }));
   };
   const send = (command: Command) => void client.command(command);
@@ -58,7 +59,7 @@ export function Stage({ client }: { client: AiviewClient }) {
       <Header session={session} isPast={past !== undefined} onCommand={send} />
       <StageTabs
         stages={session.stages}
-        current={stage ? stage.type : 'live'}
+        current={stage ? stage.type : tab === 'history' ? 'history' : 'live'}
         locale={locale}
         onPick={setTab}
       />
@@ -66,7 +67,11 @@ export function Stage({ client }: { client: AiviewClient }) {
         <StageView stage={stage} locale={locale} lens={lens} onJump={jump} />
       ) : (
         <NarrateContext value={narrate}>
-          <Stream session={session} follow={past === undefined} focus={focus} />
+          {tab === 'history' ? (
+            <Stream session={session} follow={past === undefined} focus={focus} />
+          ) : (
+            <Monitor session={session} lens={lens} locale={locale} onJump={jump} />
+          )}
         </NarrateContext>
       )}
       {!past &&

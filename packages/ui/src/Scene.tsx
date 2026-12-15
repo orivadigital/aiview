@@ -535,6 +535,8 @@ let opener: ((url: string) => void) | undefined = (url) => {
 export function setLinkOpener(open: ((url: string) => void) | undefined): void {
   opener = open;
 }
+/** How a link leaves the app right now, if it can. */
+export const linkOpener = () => opener;
 
 function Link({ url, children }: { url: string; children: ReactNode }) {
   if (!opener || !/^https?:\/\//.test(url)) return <div className="av-result">{children}</div>;

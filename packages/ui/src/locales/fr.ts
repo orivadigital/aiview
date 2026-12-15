@@ -56,6 +56,8 @@ export const fr: Record<Key, string> = {
   'ctl.connected':
     'Connecté. Les nouvelles sessions consultent AIView avant d’agir ; celles déjà ouvertes doivent être relancées.',
   'ctl.unavailable': 'Le contrôle nécessite l’app installée.',
+  'ctl.note.codex':
+    'Dans Codex, tapez /hooks une fois et approuvez l’entrée d’AIView. Codex l’ignore tant que ce n’est pas fait.',
   'ctl.tier1': 'Quotidien',
   'ctl.tier1_what': 'Lire, modifier des fichiers du projet, lancer les tests. Jamais interrompu.',
   'ctl.tier2': 'Sort de cet ordinateur',
@@ -79,7 +81,12 @@ export const fr: Record<Key, string> = {
   'set.about':
     'AIView peut demander à votre propre IA d’expliquer le code, les résultats des tests et ce que pense l’agent. Il utilise un modèle léger et le moins de tokens possible.',
   'set.on': 'Expliquer avec mon IA',
-  'set.provider': 'Quelle IA',
+  'set.login': 'Déjà connecté sur cet ordinateur',
+  'set.login_hint':
+    'Utilise la connexion que {name} a déjà sur cet ordinateur. Rien à coller. Les explications comptent dans les limites de votre forfait.',
+  'set.login_none': 'Introuvable sur cet ordinateur',
+  'set.model_default': 'Choisi par l’application',
+  'set.provider': 'Avec une clé d’API',
   'set.local': 'Sur cet ordinateur',
   'set.key': 'Clé d’API',
   'set.key_paste': 'Collez votre clé',
@@ -116,6 +123,10 @@ export const fr: Record<Key, string> = {
   'set.save': 'Enregistrer',
   'trouble.key': 'Votre IA a refusé la clé. Vérifiez-la dans les Réglages.',
   'trouble.model': 'Votre IA ne connaît pas le modèle choisi. Vérifiez-le dans les Réglages.',
+  'trouble.missing':
+    'L’application choisie pour les explications est introuvable sur cet ordinateur. Vérifiez-la dans les Réglages.',
+  'trouble.login':
+    'L’application choisie pour les explications vous demande de vous reconnecter. Ouvrez-la une fois, puis revenez ici.',
   'trouble.spent':
     'Les tokens du jour pour les explications sont épuisés. Appuyez sur « Expliquer » là où vous en voulez une.',
   'told.ask': 'Expliquer',
@@ -155,6 +166,10 @@ export const fr: Record<Key, string> = {
   'find.none': 'Rien trouvé',
   'stage.label': 'Façons de voir cette session',
   'stage.live': 'En direct',
+  'stage.history': 'Historique',
+  'live.asked': 'Vous avez demandé',
+  'live.before': 'Juste avant',
+  'live.quiet': 'Rien à montrer pour l’instant. Cela apparaît ici dès que l’agent agit.',
   'stage.plan': 'Plan',
   'stage.kitchen': 'Carte de l’app',
   'stage.research': 'Recherche',

@@ -3,6 +3,26 @@ import { DemoConnector, Engine, formatPhrase, LOCALES, PHRASE_KEYS } from '../sr
 import { run, tool } from './helpers';
 
 describe('engine', () => {
+  it('drops a whole session once an event shows it is not the agent at work', () => {
+    const engine = new Engine({
+      ignore: (event) => event.type === 'turn.started' && event.prompt === 'own question',
+    });
+    engine.ingest('test', {
+      type: 'session.started',
+      sessionId: 'a',
+      ts: 1,
+      source: { connector: 'test', agent: 'T' },
+    });
+    engine.ingest('test', { type: 'turn.started', sessionId: 'a', ts: 2, prompt: 'own question' });
+    engine.ingest('test', { type: 'message', sessionId: 'a', ts: 3, text: 'the answer' });
+    engine.ingest('test', {
+      type: 'turn.started',
+      sessionId: 'b',
+      ts: 4,
+      prompt: 'build me a site',
+    });
+    expect(engine.list().map((session) => session.id)).toEqual(['test:b']);
+  });
   it('drops invalid events instead of throwing', () => {
     const log = vi.fn();
     const engine = new Engine({ log });

@@ -1,4 +1,4 @@
-//! Control over agents that offer hooks (today: Claude Code).
+//! Control over agents that offer hooks: Claude Code, Codex and Gemini CLI.
 //!
 //! Two small jobs. First, a listener on this computer only, which the agent's
 //! hooks call before it acts; each call is passed to the window, which decides,
@@ -6,12 +6,17 @@
 //! in the agent's settings file, only when the person asks, leaving everything
 //! else in that file exactly as it was.
 //!
+//! Claude Code can call the listener itself. Codex and Gemini CLI can only run
+//! a command, so their entry runs this same program with `--aiview-hook`: it
+//! passes the call on to the listener and prints the answer, nothing more.
+//!
 //! If AIView is closed the hooks cannot connect, and the agent treats that as
 //! "no opinion": it behaves as if AIView had never been installed.
 
 use std::collections::HashMap;
 use std::fs;
-use std::io::Read;
+use std::io::{Read, Write};
+use std::net::{SocketAddr, TcpStream};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{channel, Sender};
@@ -30,7 +35,59 @@ const PORTS_TRIED: u16 = 20;
 const MAX_BODY: u64 = 2 * 1024 * 1024;
 /// How AIView recognises its own entry among the person's hooks.
 const MARK: &str = "/aiview/hook/";
-const EVENTS: [&str; 2] = ["PreToolUse", "PermissionRequest"];
+/// The same, for an entry that runs this program instead of calling the listener.
+const HELPER: &str = "--aiview-hook";
+
+/// One agent AIView can add itself to: where its hooks are kept and how an entry is written there.
+pub struct Agent {
+    id: &'static str,
+    /// The settings file, under the person's home folder.
+    file: &'static [&'static str],
+    events: &'static [&'static str],
+    /// The agent can call a web address itself. Otherwise it runs a command.
+    http: bool,
+    /// The longest the agent lets a hook take, in the unit that agent counts in.
+    timeout: u64,
+    /// Extra fields this agent wants on the group or on the handler.
+    matcher: Option<&'static str>,
+    name: Option<&'static str>,
+}
+
+pub const CLAUDE: Agent = Agent {
+    id: "claude-code",
+    file: &[".claude", "settings.json"],
+    events: &["PreToolUse", "PermissionRequest"],
+    http: true,
+    timeout: 600,
+    matcher: None,
+    name: None,
+};
+pub const CODEX: Agent = Agent {
+    id: "codex",
+    file: &[".codex", "hooks.json"],
+    events: &["PreToolUse", "PermissionRequest"],
+    http: false,
+    timeout: 600,
+    matcher: None,
+    name: None,
+};
+/// Gemini CLI has one moment, before every tool, and counts in milliseconds.
+pub const GEMINI: Agent = Agent {
+    id: "gemini",
+    file: &[".gemini", "settings.json"],
+    events: &["BeforeTool"],
+    http: false,
+    timeout: 600_000,
+    matcher: Some(".*"),
+    name: Some("aiview"),
+};
+
+fn agent_named(id: &str) -> Result<&'static Agent, String> {
+    [&CLAUDE, &CODEX, &GEMINI]
+        .into_iter()
+        .find(|agent| agent.id == id)
+        .ok_or_else(|| format!("no control for: {id}"))
+}
 
 pub struct Hooks {
     port: u16,
@@ -81,6 +138,8 @@ pub fn start(app: &AppHandle) -> Option<Hooks> {
             .map(|s| (s, port))
     })?;
 
+    // The helper that Codex and Gemini CLI run finds the listener through this.
+    let _ = fs::write(dir.join("hook-port"), port.to_string());
     let app = app.clone();
     thread::Builder::new()
         .name("hooks".into())
@@ -177,49 +236,82 @@ pub fn hook_reply(hooks: State<Option<Hooks>>, id: u64, body: Option<String>) {
     }
 }
 
-fn claude_settings(app: &AppHandle) -> Result<PathBuf, String> {
-    Ok(app
-        .path()
-        .home_dir()
-        .map_err(|e| e.to_string())?
-        .join(".claude")
-        .join("settings.json"))
+fn settings_file(app: &AppHandle, agent: &Agent) -> Result<PathBuf, String> {
+    let home = app.path().home_dir().map_err(|e| e.to_string())?;
+    Ok(agent.file.iter().fold(home, |path, part| path.join(part)))
+}
+
+fn handler_is_ours(hook: &Value) -> bool {
+    hook["url"].as_str().is_some_and(|url| url.contains(MARK))
+        || hook["command"]
+            .as_str()
+            .is_some_and(|command| command.contains(HELPER))
 }
 
 fn is_ours(group: &Value) -> bool {
-    group["hooks"].as_array().is_some_and(|hooks| {
-        hooks
-            .iter()
-            .any(|hook| hook["url"].as_str().is_some_and(|url| url.contains(MARK)))
-    })
+    group["hooks"]
+        .as_array()
+        .is_some_and(|hooks| hooks.iter().any(handler_is_ours))
 }
 
-/// Whether the settings carry AIView's entry, pointing at this listener.
-pub fn connected(settings: &Value, url: &str) -> bool {
-    EVENTS.iter().all(|event| {
-        settings["hooks"][event].as_array().is_some_and(|groups| {
-            groups.iter().any(|group| {
-                group["hooks"]
-                    .as_array()
-                    .is_some_and(|hooks| hooks.iter().any(|hook| hook["url"] == url))
-            })
+/// A path as it goes on a command line: quoted only when it has to be.
+fn quoted(path: &str) -> String {
+    if path.contains(' ') {
+        format!("\"{path}\"")
+    } else {
+        path.to_string()
+    }
+}
+
+/// The command an agent runs for a hook: this program, as a go-between to the listener.
+pub fn helper_command(program: &str, agent: &Agent, dir: &str) -> String {
+    format!("{} {HELPER} {} {}", quoted(program), agent.id, quoted(dir))
+}
+
+/// AIView's entry for one agent: a call to the listener, or the command that makes one.
+pub fn our_group(agent: &Agent, url: &str, token: &str, command: &str) -> Value {
+    let mut handler = if agent.http {
+        json!({
+            "type": "http",
+            "url": url,
+            "timeout": agent.timeout,
+            "headers": { "Authorization": format!("Bearer {token}") }
         })
+    } else {
+        json!({ "type": "command", "command": command, "timeout": agent.timeout })
+    };
+    if let Some(name) = agent.name {
+        handler["name"] = json!(name);
+    }
+    let mut group = json!({ "hooks": [handler] });
+    if let Some(matcher) = agent.matcher {
+        group["matcher"] = json!(matcher);
+    }
+    group
+}
+
+/// Whether the settings carry exactly this entry, on every event it belongs to.
+pub fn connected(settings: &Value, agent: &Agent, ours: &Value) -> bool {
+    agent.events.iter().all(|event| {
+        settings["hooks"][event]
+            .as_array()
+            .is_some_and(|groups| groups.iter().any(|group| group == ours))
     })
 }
 
 /// Takes AIView's entry out. Everything the person or other tools put there stays.
-pub fn without_ours(mut settings: Value) -> Value {
+pub fn without_ours(mut settings: Value, agent: &Agent) -> Value {
     if let Some(hooks) = settings.get_mut("hooks").and_then(Value::as_object_mut) {
-        for event in EVENTS {
+        for event in agent.events {
             let emptied = hooks
-                .get_mut(event)
+                .get_mut(*event)
                 .and_then(Value::as_array_mut)
                 .is_some_and(|groups| {
                     groups.retain(|group| !is_ours(group));
                     groups.is_empty()
                 });
             if emptied {
-                hooks.remove(event);
+                hooks.remove(*event);
             }
         }
         if hooks.is_empty() {
@@ -230,30 +322,23 @@ pub fn without_ours(mut settings: Value) -> Value {
 }
 
 /// Puts AIView's entry in, replacing an older one of its own.
-pub fn with_ours(settings: Value, url: &str, token: &str) -> Result<Value, String> {
-    let mut settings = without_ours(settings);
+pub fn with_ours(settings: Value, agent: &Agent, ours: &Value) -> Result<Value, String> {
+    let mut settings = without_ours(settings, agent);
     let root = settings
         .as_object_mut()
-        .ok_or("settings.json is not an object")?;
+        .ok_or("the settings file is not an object")?;
     let hooks = root
         .entry("hooks")
         .or_insert_with(|| Value::Object(Map::new()))
         .as_object_mut()
-        .ok_or("\"hooks\" in settings.json is not an object")?;
-    for event in EVENTS {
+        .ok_or("\"hooks\" in the settings file is not an object")?;
+    for event in agent.events {
         hooks
-            .entry(event)
+            .entry(*event)
             .or_insert_with(|| Value::Array(vec![]))
             .as_array_mut()
-            .ok_or_else(|| format!("\"hooks.{event}\" in settings.json is not a list"))?
-            .push(json!({
-                "hooks": [{
-                    "type": "http",
-                    "url": url,
-                    "timeout": 600,
-                    "headers": { "Authorization": format!("Bearer {token}") }
-                }]
-            }));
+            .ok_or_else(|| format!("\"hooks.{event}\" in the settings file is not a list"))?
+            .push(ours.clone());
     }
     Ok(settings)
 }
@@ -293,16 +378,22 @@ pub struct ControlStatus {
     settings: String,
 }
 
-fn hook_url(hooks: &Hooks, agent: &str) -> String {
-    format!("http://127.0.0.1:{}{MARK}{agent}", hooks.port)
+/// Where this program is, as an agent should run it. An AppImage runs from a
+/// folder that changes at every start; the file the person opened does not.
+fn program() -> Result<String, String> {
+    if let Some(image) = std::env::var_os("APPIMAGE") {
+        return Ok(image.to_string_lossy().into_owned());
+    }
+    std::env::current_exe()
+        .map(|path| path.to_string_lossy().into_owned())
+        .map_err(|e| e.to_string())
 }
 
-fn only_claude(agent: &str) -> Result<(), String> {
-    if agent == "claude-code" {
-        Ok(())
-    } else {
-        Err(format!("no control for: {agent}"))
-    }
+fn ours(app: &AppHandle, hooks: &Hooks, agent: &Agent) -> Result<Value, String> {
+    let url = format!("http://127.0.0.1:{}{MARK}{}", hooks.port, agent.id);
+    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    let command = helper_command(&program()?, agent, &dir.to_string_lossy());
+    Ok(our_group(agent, &url, &hooks.token, &command))
 }
 
 #[tauri::command]
@@ -311,17 +402,20 @@ pub fn control_status(
     hooks: State<Option<Hooks>>,
     agent: String,
 ) -> Result<ControlStatus, String> {
-    only_claude(&agent)?;
-    let path = claude_settings(&app)?;
+    let agent = agent_named(&agent)?;
+    let path = settings_file(&app, agent)?;
     let connected = match hooks.as_ref() {
         Some(hooks) => {
             let settings = read(&path).unwrap_or_else(|_| json!({}));
-            let url = hook_url(hooks, &agent);
-            // The port can differ from last time. The entry is AIView's own, so it is kept pointing here.
-            if !connected(&settings, &url) && settings != without_ours(settings.clone()) {
-                write(&path, &with_ours(settings, &url, &hooks.token)?)?;
+            let ours = ours(&app, hooks, agent)?;
+            // The port or the place of the app can differ from last time. The entry is AIView's
+            // own, so it is kept pointing here.
+            if !connected(&settings, agent, &ours)
+                && settings != without_ours(settings.clone(), agent)
+            {
+                write(&path, &with_ours(settings, agent, &ours)?)?;
             }
-            connected(&read(&path).unwrap_or_else(|_| json!({})), &url)
+            connected(&read(&path).unwrap_or_else(|_| json!({})), agent, &ours)
         }
         None => false,
     };
@@ -340,18 +434,66 @@ pub fn control_connect(
     agent: String,
     on: bool,
 ) -> Result<(), String> {
-    only_claude(&agent)?;
-    let path = claude_settings(&app)?;
+    let agent = agent_named(&agent)?;
+    let path = settings_file(&app, agent)?;
     let settings = read(&path)?;
     let next = if on {
         let hooks = hooks
             .as_ref()
             .ok_or("AIView could not open its local listener")?;
-        with_ours(settings, &hook_url(hooks, &agent), &hooks.token)?
+        with_ours(settings, agent, &ours(&app, hooks, agent)?)?
     } else {
-        without_ours(settings)
+        without_ours(settings, agent)
     };
     write(&path, &next)
+}
+
+/// Run as `aiview --aiview-hook <agent> <folder>` by an agent that can only run a
+/// command for its hooks. Passes the call on standard input to the listener and
+/// prints its answer. Whatever goes wrong, it prints nothing and ends well, which
+/// every agent reads as "no opinion". Returns whether this was such a run.
+pub fn helper() -> bool {
+    let args: Vec<String> = std::env::args().collect();
+    if args.get(1).map(String::as_str) != Some(HELPER) {
+        return false;
+    }
+    if let (Some(agent), Some(dir)) = (args.get(2), args.get(3)) {
+        let mut call = Vec::new();
+        let read = std::io::stdin().take(MAX_BODY).read_to_end(&mut call);
+        if read.is_ok() && agent_named(agent).is_ok() {
+            if let Some(answer) = relay(agent, Path::new(dir), &call) {
+                let _ = std::io::stdout().write_all(answer.as_bytes());
+            }
+        }
+    }
+    true
+}
+
+fn relay(agent: &str, dir: &Path, call: &[u8]) -> Option<String> {
+    let token = fs::read_to_string(dir.join("hook-token")).ok()?;
+    let port: u16 = fs::read_to_string(dir.join("hook-port"))
+        .ok()?
+        .trim()
+        .parse()
+        .ok()?;
+    let address = SocketAddr::from(([127, 0, 0, 1], port));
+    let mut stream = TcpStream::connect_timeout(&address, Duration::from_secs(2)).ok()?;
+    stream
+        .set_read_timeout(Some(HOLD + Duration::from_secs(10)))
+        .ok()?;
+    write!(
+        stream,
+        "POST {MARK}{agent} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nAuthorization: Bearer {}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+        token.trim(),
+        call.len()
+    )
+    .ok()?;
+    stream.write_all(call).ok()?;
+    let mut reply = String::new();
+    stream.read_to_string(&mut reply).ok()?;
+    let (head, body) = reply.split_once("\r\n\r\n")?;
+    let ok = head.lines().next()?.split(' ').nth(1)? == "200";
+    (ok && !body.trim().is_empty()).then(|| body.to_string())
 }
 
 #[cfg(test)]
@@ -359,6 +501,10 @@ mod tests {
     use super::*;
 
     const URL: &str = "http://127.0.0.1:47615/aiview/hook/claude-code";
+
+    fn claude(url: &str) -> Value {
+        our_group(&CLAUDE, url, "secret", "")
+    }
 
     fn theirs() -> Value {
         json!({
@@ -373,8 +519,9 @@ mod tests {
 
     #[test]
     fn connecting_adds_only_our_entry_and_disconnecting_restores_the_file() {
-        let connected_settings = with_ours(theirs(), URL, "secret").unwrap();
-        assert!(connected(&connected_settings, URL));
+        let ours = claude(URL);
+        let connected_settings = with_ours(theirs(), &CLAUDE, &ours).unwrap();
+        assert!(connected(&connected_settings, &CLAUDE, &ours));
         // The person's own hook is still there, first.
         assert_eq!(
             connected_settings["hooks"]["PreToolUse"][0]["hooks"][0]["command"],
@@ -391,34 +538,89 @@ mod tests {
                 .len(),
             1
         );
-        assert_eq!(without_ours(connected_settings), theirs());
+        assert_eq!(without_ours(connected_settings, &CLAUDE), theirs());
     }
 
     #[test]
     fn connecting_twice_or_on_a_new_port_leaves_one_entry() {
-        let once = with_ours(json!({}), URL, "secret").unwrap();
-        let moved = with_ours(
-            once,
-            "http://127.0.0.1:47616/aiview/hook/claude-code",
-            "secret",
-        )
-        .unwrap();
+        let once = with_ours(json!({}), &CLAUDE, &claude(URL)).unwrap();
+        let elsewhere = claude("http://127.0.0.1:47616/aiview/hook/claude-code");
+        let moved = with_ours(once, &CLAUDE, &elsewhere).unwrap();
         assert_eq!(moved["hooks"]["PreToolUse"].as_array().unwrap().len(), 1);
-        assert!(!connected(&moved, URL));
-        assert_eq!(without_ours(moved), json!({}));
+        assert!(!connected(&moved, &CLAUDE, &claude(URL)));
+        assert_eq!(without_ours(moved, &CLAUDE), json!({}));
     }
 
     #[test]
     fn settings_of_an_unexpected_shape_are_refused_not_overwritten() {
-        assert!(with_ours(json!([]), URL, "secret").is_err());
-        assert!(with_ours(json!({ "hooks": "none" }), URL, "secret").is_err());
-        assert!(with_ours(json!({ "hooks": { "PreToolUse": {} } }), URL, "secret").is_err());
+        let ours = claude(URL);
+        assert!(with_ours(json!([]), &CLAUDE, &ours).is_err());
+        assert!(with_ours(json!({ "hooks": "none" }), &CLAUDE, &ours).is_err());
+        assert!(with_ours(json!({ "hooks": { "PreToolUse": {} } }), &CLAUDE, &ours).is_err());
     }
 
     #[test]
     fn key_order_in_the_file_is_kept() {
-        let text = serde_json::to_string(&with_ours(theirs(), URL, "s").unwrap()).unwrap();
+        let text =
+            serde_json::to_string(&with_ours(theirs(), &CLAUDE, &claude(URL)).unwrap()).unwrap();
         assert!(text.find("\"model\"").unwrap() < text.find("\"hooks\"").unwrap());
         assert!(text.find("\"hooks\"").unwrap() < text.find("\"permissions\"").unwrap());
+    }
+
+    #[test]
+    fn codex_and_gemini_get_a_command_in_their_own_shape() {
+        let command = helper_command("/opt/AIView/aiview", &CODEX, "/home/me/.local/share/aiview");
+        assert_eq!(
+            command,
+            "/opt/AIView/aiview --aiview-hook codex /home/me/.local/share/aiview"
+        );
+        let codex = with_ours(json!({}), &CODEX, &our_group(&CODEX, "", "", &command)).unwrap();
+        assert_eq!(
+            codex["hooks"]["PermissionRequest"][0],
+            json!({ "hooks": [{ "type": "command", "command": command, "timeout": 600 }] })
+        );
+
+        let spaced = helper_command("C:\\Users\\Ana Lima\\AIView.exe", &GEMINI, "C:\\data");
+        assert!(spaced.starts_with("\"C:\\Users\\Ana Lima\\AIView.exe\" --aiview-hook gemini "));
+        let ours = our_group(&GEMINI, "", "", &spaced);
+        let gemini = with_ours(json!({ "theme": "dark" }), &GEMINI, &ours).unwrap();
+        let entry = &gemini["hooks"]["BeforeTool"][0];
+        assert_eq!(entry["matcher"], ".*");
+        assert_eq!(entry["hooks"][0]["name"], "aiview");
+        assert_eq!(entry["hooks"][0]["timeout"], 600_000);
+        assert!(connected(&gemini, &GEMINI, &ours));
+        assert_eq!(without_ours(gemini, &GEMINI), json!({ "theme": "dark" }));
+    }
+
+    #[test]
+    fn the_helper_passes_a_call_to_the_listener_and_returns_its_answer() {
+        let dir = std::env::temp_dir().join(format!("aiview-hook-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let server = tiny_http::Server::http("127.0.0.1:0").unwrap();
+        let port = server.server_addr().to_ip().unwrap().port();
+        fs::write(dir.join("hook-token"), "secret\n").unwrap();
+        fs::write(dir.join("hook-port"), port.to_string()).unwrap();
+        let listener = thread::spawn(move || {
+            for reply in ["{\"decision\":\"deny\"}", ""] {
+                let mut request = server.recv().unwrap();
+                let mut body = String::new();
+                request.as_reader().read_to_string(&mut body).unwrap();
+                assert_eq!(request.url(), "/aiview/hook/gemini");
+                assert_eq!(header(&request, "authorization"), Some("Bearer secret"));
+                assert_eq!(body, "{\"tool_name\":\"run_shell_command\"}");
+                respond(request, 200, reply.to_string());
+            }
+        });
+        let call = b"{\"tool_name\":\"run_shell_command\"}";
+        assert_eq!(
+            relay("gemini", &dir, call).as_deref(),
+            Some("{\"decision\":\"deny\"}")
+        );
+        // No opinion from AIView is no output from the helper.
+        assert_eq!(relay("gemini", &dir, call), None);
+        listener.join().unwrap();
+        // With AIView closed nothing answers, and the agent carries on.
+        assert_eq!(relay("gemini", &dir, call), None);
+        fs::remove_dir_all(&dir).unwrap();
     }
 }
