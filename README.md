@@ -142,7 +142,7 @@ Missing one? [Ask for it](../../issues/new/choose) or [write the connector](docs
 
 ## Install
 
-Installers for macOS, Windows and Linux will be on the [Releases](../../releases) page from the first tagged version.
+Installers for macOS, Windows and Linux are on the [Releases](../../releases) page. They are not signed yet, so Windows and macOS ask you to confirm before opening the app.
 
 To run it from source today you need Node 22+, pnpm 10+ and Rust. On Linux, also the [Tauri system packages](https://tauri.app/start/prerequisites/).
 

@@ -26,7 +26,10 @@ interface Props<S> {
   onJump(beatId: string): void;
 }
 
-/** The row of stages a session has, next to the live view. Absent when there are none. */
+/** What the main area can show: the session as it happens, everything that went by, or one stage. */
+export type Tab = StageType | 'live' | 'history';
+
+/** The ways to see a session: live, its history, and the stages it has. */
 export function StageTabs({
   stages,
   current,
@@ -34,14 +37,13 @@ export function StageTabs({
   onPick,
 }: {
   stages: Stage[];
-  current: StageType | 'live';
+  current: Tab;
   locale: Locale;
-  onPick(tab: StageType | 'live'): void;
+  onPick(tab: Tab): void;
 }) {
-  if (stages.length === 0) return null;
   return (
     <nav className="av-stage-tabs" aria-label={t(locale, 'stage.label')}>
-      {(['live', ...stages.map((stage) => stage.type)] as const).map((tab) => (
+      {(['live', 'history', ...stages.map((stage) => stage.type)] as const).map((tab) => (
         <button key={tab} type="button" aria-pressed={tab === current} onClick={() => onPick(tab)}>
           {t(locale, `stage.${tab}`)}
         </button>

@@ -2833,3 +2833,116 @@ button.av-result:hover {
 .av-language option {
   color: initial;
 }
+
+/* ── Live: the session as it happens ─────────────────────── */
+
+.av-monitor {
+  flex: 1;
+  min-height: 0;
+  padding: 6px 48px 28px;
+  overflow-y: auto;
+  container-type: inline-size;
+  scrollbar-width: thin;
+  scrollbar-color: var(--wash) transparent;
+}
+.av-monitor-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 20px;
+}
+.av-monitor[data-quiet] {
+  display: grid;
+  place-content: center;
+  color: var(--text-3);
+}
+.av-monitor-now {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  max-width: 820px;
+}
+.av-monitor-asked {
+  font-size: 13px;
+  color: var(--text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.av-monitor-asked span {
+  color: var(--text-3);
+}
+.av-monitor-beat {
+  animation: av-swap 0.45s var(--ease);
+}
+/* The one action on screen is the subject, so it is set larger than a line of history. */
+.av-monitor-beat > .av-beat {
+  padding: 0;
+}
+.av-monitor-beat .av-headline {
+  font-size: 17px;
+  font-weight: 560;
+  letter-spacing: -0.01em;
+}
+.av-monitor-beat > .av-said {
+  display: block;
+  font-size: 15px;
+}
+.av-monitor-trail {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 4px;
+  padding-top: 12px;
+  border-top: 1px solid var(--wash);
+}
+.av-monitor-trail button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 3px 0;
+  font-size: 13px;
+  color: var(--text-3);
+  text-align: left;
+  transition: color 0.18s;
+}
+.av-monitor-trail button:hover {
+  color: var(--text);
+}
+.av-monitor-trail li {
+  animation: av-enter 0.35s var(--ease);
+}
+.av-monitor-stage {
+  min-width: 0;
+  padding: 16px 18px 18px;
+  border-radius: 16px;
+  background: var(--raised);
+  box-shadow: var(--shadow);
+  animation: av-swap 0.5s var(--ease);
+}
+.av-monitor-stage > h2 {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--accent);
+  margin: 0 0 4px;
+}
+.av-monitor-stage .av-stageview {
+  padding: 0;
+  overflow: visible;
+}
+.av-monitor-stage .av-stageview-inner {
+  gap: 16px;
+  animation: none;
+}
+@container (min-width: 980px) {
+  .av-monitor-grid[data-with-stage] {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+  .av-monitor-stage {
+    position: sticky;
+    top: 0;
+  }
+}

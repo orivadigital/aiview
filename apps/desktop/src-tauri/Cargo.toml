@@ -1,6 +1,6 @@
 [package]
 name = "aiview"
-version = "0.1.0"
+version = "0.1.1"
 description = "See what your AI agents are actually doing."
 license = "MIT"
 edition = "2021"

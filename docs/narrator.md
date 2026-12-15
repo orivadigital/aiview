@@ -70,6 +70,21 @@ The settings screen shows today's tokens, requests, and how many explanations we
 
 Prompt caching is not used: the fixed part of the prompt is about a hundred tokens, below every provider's minimum for a cached prefix.
 
+## Without a key: the app the person is signed in to
+
+Someone who runs Claude Code, Codex, Gemini CLI or Antigravity is already signed in to it. AIView can ask that app one question from its command line and read the answer, so there is no key to create or paste. Settings lists the apps found on the computer first, and a first-time setup starts on one of them.
+
+| App         | How it is asked                                                                                                             | Models                     |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| Claude Code | `claude -p --output-format json --no-session-persistence --tools "" --strict-mcp-config --max-turns 1 --system-prompt-file` | `haiku`, then `sonnet`     |
+| Codex       | `codex exec --ephemeral --skip-git-repo-check --sandbox read-only -`                                                        | the plan's own             |
+| Gemini CLI  | `gemini --output-format json -m`                                                                                            | `flash-lite`, then `flash` |
+| Antigravity | `agy -p --output-format json`                                                                                               | the plan's own             |
+
+The native side runs only these four programs, with these switches and nothing from the window but a model name and the words of the question. The question goes in on standard input (Antigravity takes it as an argument), no shell is involved, and the app runs in an empty folder of AIView's own, so it finds no project to read or change. Claude and Codex are told not to save a session; Gemini and Antigravity have no switch for that, so the engine recognises AIView's own question and drops that session instead of showing it. Explanations asked this way count toward the limits of the person's plan, and the daily allowance applies as it does with a key; when an app does not report tokens, they are estimated from length.
+
+These switches were read from each app's documentation in December 2026. Only Claude Code's were run for real, and only up to the point of an app that was not signed in. A live answer from each of the four is still to be checked by hand.
+
 ## Where the key lives
 
 In the desktop app the key is pasted once and goes straight to the system keychain (Keychain on macOS, Credential Manager on Windows, Secret Service on Linux). It is never stored in the window and never handed back to it. Requests to a provider are made by the native side, which adds the key and refuses any address that is not that provider's own host over HTTPS; a local model must be on this computer and gets no key. Redirects are not followed.

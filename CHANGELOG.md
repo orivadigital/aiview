@@ -6,6 +6,23 @@ All notable changes to AIView are written here. The format follows
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-15
+
+### Added
+
+- A live view, now the first thing a session shows: the action of the moment, large, replaced by
+  the next as the agent moves on, beside the stage it adds to (the research while it searches, the
+  app map while it writes code, the tables while it works on data). Everything that went by is one
+  click away under History.
+- Explanations through an app the person is already signed in to (Claude Code, Codex, Gemini CLI,
+  Antigravity): no API key. It is the first choice in settings when one of them is installed.
+- The Windows installer in the app's six languages, with a language choice at the start.
+
+### Changed
+
+- What an agent writes is shown as formatted Markdown: headings, lists, tables, code and links.
+- Explanations with an API key remain, as the second choice.
+
 ## [0.1.0] - 2026-12-15
 
 The first version. A pre-release: the installers are not signed yet.
