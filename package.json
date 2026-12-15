@@ -16,7 +16,7 @@
     "test": "turbo run test",
     "lint": "biome check .",
     "format": "biome check --write .",
-    "licenses": "node scripts/check-licenses.mjs",
+    "check:licenses": "node scripts/check-licenses.mjs",
     "changeset": "changeset"
   },
   "devDependencies": {

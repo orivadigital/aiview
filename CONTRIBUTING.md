@@ -46,7 +46,7 @@ Read [docs/architecture.md](docs/architecture.md) for how the pieces fit.
 - **Risk rules are deterministic.** No model decides whether something needs approval.
 - **Observe, do not wrap.** AIView never starts agents and never sits between a person and their agent.
 - **Calm interface.** No new borders, icons or colours without a reason. Colour means something needs attention.
-- **Permissive dependencies only.** MIT, Apache-2.0, BSD, ISC and the like. `pnpm licenses` checks this in CI.
+- **Permissive dependencies only.** MIT, Apache-2.0, BSD, ISC and the like. `pnpm check:licenses` checks this in CI.
 - **Tests for behaviour.** New parsing or risk rules come with a fixture or a test case.
 
 ## Pull requests
