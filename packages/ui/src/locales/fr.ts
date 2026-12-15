@@ -58,6 +58,9 @@ export const fr: Record<Key, string> = {
   'ctl.unavailable': 'Le contrôle nécessite l’app installée.',
   'ctl.note.codex':
     'Dans Codex, tapez /hooks une fois et approuvez l’entrée d’AIView. Codex l’ignore tant que ce n’est pas fait.',
+  'ctl.note.pi': 'Dans Pi, tapez /reload ou relancez-le pour qu’il charge AIView.',
+  'ctl.note.antigravity':
+    'Antigravity n’apparaît dans AIView que si ceci est activé : il ne garde aucun journal qu’AIView puisse lire. Ce qu’il dit entre deux actions n’est pas affiché.',
   'ctl.tier1': 'Quotidien',
   'ctl.tier1_what': 'Lire, modifier des fichiers du projet, lancer les tests. Jamais interrompu.',
   'ctl.tier2': 'Sort de cet ordinateur',

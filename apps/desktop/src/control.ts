@@ -19,6 +19,8 @@ export const CONTROLLED = [
   { id: 'claude-code', name: 'Claude Code' },
   { id: 'codex', name: 'Codex' },
   { id: 'gemini', name: 'Gemini CLI' },
+  { id: 'antigravity', name: 'Antigravity' },
+  { id: 'pi', name: 'Pi' },
 ];
 
 /**
@@ -89,6 +91,8 @@ export const previewControl: ControlDesk = {
       'claude-code': '~/.claude/settings.json',
       codex: '~/.codex/hooks.json',
       gemini: '~/.gemini/settings.json',
+      antigravity: '~/.gemini/config/hooks.json',
+      pi: '~/.pi/agent/extensions/aiview.ts',
     }[agent] as string,
   }),
   connect: async () => {},

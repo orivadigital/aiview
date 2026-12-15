@@ -129,12 +129,14 @@ With several agents connected, **All agents** puts every one of them on a single
 |                                                                 |  Watch  |     Approve and stop      |
 | --------------------------------------------------------------- | :-----: | :-----------------------: |
 | Claude Code (and any app that runs it, such as T3 Code or Orca) |   ✅    |            ✅             |
-| Codex (CLI, IDE extension and app)                              |   ✅    |          Planned          |
-| Gemini CLI                                                      |   ✅    |          Planned          |
+| Codex (CLI, IDE extension and app)                              |   ✅    |            ✅             |
+| Gemini CLI                                                      |   ✅    |            ✅             |
+| Antigravity (app, IDE and CLI), once connected in settings      |   ✅    |            ✅             |
+| Pi                                                              |   ✅    |            ✅             |
 | Grok Build (xAI)                                                |   ✅    |          Planned          |
 | DeepSeek, and other models run through Claude Code              |   ✅    |            ✅             |
 | Any agent that keeps an ACP log                                 |   ✅    | Where the protocol allows |
-| Antigravity, AG-UI, OpenTelemetry GenAI, MCP proxy              | Planned |          Planned          |
+| OpenCode, AG-UI, OpenTelemetry GenAI, MCP proxy                 | Planned |          Planned          |
 
 AIView only offers a control when the agent can honour it. If it can watch an agent but not stop it, it says so.
 
@@ -180,6 +182,8 @@ The desktop app is a thin Rust shell (Tauri): a few megabytes, light on memory, 
 | [`@aiview/connector-claude-code`](packages/connector-claude-code) | Claude Code                        |
 | [`@aiview/connector-codex`](packages/connector-codex)             | Codex                              |
 | [`@aiview/connector-gemini`](packages/connector-gemini)           | Gemini CLI                         |
+| [`@aiview/connector-antigravity`](packages/connector-antigravity) | Antigravity, through its hooks     |
+| [`@aiview/connector-pi`](packages/connector-pi)                   | Pi                                 |
 | [`@aiview/connector-acp`](packages/connector-acp)                 | ACP, and Grok Build through it     |
 | [`@aiview/narrator`](packages/narrator)                           | Plain-word explanations, cheaply   |
 | [`@aiview/ui`](packages/ui)                                       | The interface                      |
@@ -190,8 +194,8 @@ The desktop app is a thin Rust shell (Tauri): a few megabytes, light on memory, 
 
 - [x] **Foundation.** Event contract, engine, the three lenses, light and dark, English and Portuguese, desktop app.
 - [x] **Engine.** Sessions that survive a restart, every action as a scene, explanations in plain words from your own AI or a local model.
-- [x] **Control.** Pause, allow and deny from AIView, graded by risk, through the hooks of Claude Code, Codex and Gemini CLI. See [docs/control.md](docs/control.md). Editing an action before allowing it comes later.
-- [x] **Connectors.** Codex, Gemini CLI, Grok Build and ACP logs, next to Claude Code. See [docs/connectors.md](docs/connectors.md). Still to come: Antigravity, AG-UI, OpenTelemetry, an MCP proxy.
+- [x] **Control.** Pause, allow and deny from AIView, graded by risk, through the hooks of Claude Code, Codex, Gemini CLI and Antigravity and an extension for Pi. See [docs/control.md](docs/control.md). Editing an action before allowing it comes later.
+- [x] **Connectors.** Codex, Gemini CLI, Antigravity, Pi, Grok Build and ACP logs, next to Claude Code. See [docs/connectors.md](docs/connectors.md). Still to come: OpenCode, AG-UI, OpenTelemetry, an MCP proxy.
 - [x] **Stages.** Ten views that appear on their own (plan, app map, research, data, automations, look, media, game, safety, crew) and a control room for many agents. See [docs/stages.md](docs/stages.md).
 - [x] **Everywhere.** Six languages, and a VS Code extension on the same engine and interface.
 - [ ] **Launch.** First tagged release with installers, then signed installers, auto-update, website, approvals for agents other than Claude Code, plugin gallery.

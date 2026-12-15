@@ -11,6 +11,7 @@ use tauri::Manager;
 
 mod cli;
 mod hooks;
+mod plugin;
 mod providers;
 mod store;
 mod tail;

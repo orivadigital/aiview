@@ -56,6 +56,9 @@ export const zhCN: Record<Key, string> = {
   'ctl.connected': '已连接。新的会话行动前会先问 AIView；已经打开的需要重启。',
   'ctl.unavailable': '控制功能需要安装版应用。',
   'ctl.note.codex': '在 Codex 里输入一次 /hooks，并信任 AIView 的条目。在此之前 Codex 会跳过它。',
+  'ctl.note.pi': '在 Pi 里输入 /reload 或重新打开它，让它加载 AIView。',
+  'ctl.note.antigravity':
+    '只有打开这一项，Antigravity 才会出现在 AIView 里：它没有留下 AIView 能读的记录。它在两次操作之间说的话不会显示。',
   'ctl.tier1': '日常',
   'ctl.tier1_what': '读取、修改项目里的文件、运行测试。从不打断。',
   'ctl.tier2': '会离开这台电脑',

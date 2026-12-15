@@ -1,9 +1,11 @@
 import '@fontsource-variable/inter';
 import '@aiview/ui/styles.css';
 import { grokBuild } from '@aiview/connector-acp';
+import { antigravity } from '@aiview/connector-antigravity';
 import { claudeCode } from '@aiview/connector-claude-code';
 import { codex } from '@aiview/connector-codex';
 import { gemini } from '@aiview/connector-gemini';
+import { pi } from '@aiview/connector-pi';
 import { DemoConnector, demoNarrator, Engine, LOCALES, type Locale } from '@aiview/engine';
 import { isOwnQuestion } from '@aiview/narrator';
 import { App, localClient, setLinkOpener, useAiview } from '@aiview/ui';
@@ -42,6 +44,9 @@ if (control) {
   engine.use(claudeCode(nativeLines('claude-code'), control.hooks('claude-code'), options));
   engine.use(codex(nativeLines('codex'), control.hooks('codex'), options));
   engine.use(gemini(nativeFiles('gemini'), control.hooks('gemini'), options));
+  engine.use(pi(nativeLines('pi'), control.hooks('pi'), options));
+  // Antigravity keeps no record AIView can read: it is seen and controlled through its hooks alone.
+  engine.use(antigravity(control.hooks('antigravity'), options));
   engine.use(grokBuild(nativeLines('grok')));
 }
 // With nothing connected yet, or when asked, show the scripted agents.

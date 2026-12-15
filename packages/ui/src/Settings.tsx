@@ -21,6 +21,13 @@ interface Props {
 
 type Tab = 'explain' | 'control';
 
+/** What a person has to know about one agent: after connecting it, or always. */
+const NOTES: Record<string, { key: Parameters<typeof t>[1]; always?: boolean }> = {
+  codex: { key: 'ctl.note.codex' },
+  pi: { key: 'ctl.note.pi' },
+  antigravity: { key: 'ctl.note.antigravity', always: true },
+};
+
 /** Everything a person can set, in one quiet window: who explains, and what AIView may stop. */
 export function Settings({
   narrator,
@@ -134,8 +141,8 @@ function ControlSettings({
                     agent: agent.name,
                   })}
             </p>
-            {now?.connected && agent.id === 'codex' && (
-              <p className="av-hint">{t(locale, 'ctl.note.codex')}</p>
+            {NOTES[agent.id] && (now?.connected || NOTES[agent.id]!.always) && (
+              <p className="av-hint">{t(locale, NOTES[agent.id]!.key)}</p>
             )}
           </div>
         );

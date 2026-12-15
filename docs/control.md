@@ -50,12 +50,26 @@ Both offer a hook before a tool runs, but only as a command to run, not as an ad
 - Codex does not call hooks for its hosted web search, so that is watched but cannot be stopped.
 - Gemini CLI has no separate "about to ask the person" moment. AIView stops what is never allowed and asks first before what is hard to undo; Gemini CLI's own confirmations still appear in Gemini CLI.
 
+## Antigravity
+
+Antigravity (the app, the IDE and the `agy` CLI) reads `~/.gemini/config/hooks.json`, where each hook has a name. AIView adds one entry called `aiview` with the same go-between command on `PreInvocation`, `PreToolUse`, `PostToolUse` and `Stop`. A hook of the person's own that is already called `aiview` is left alone, and connecting says so.
+
+These hooks do two jobs. They are how AIView sees Antigravity at all (see [connectors.md](connectors.md)), and `PreToolUse` is where it can answer `deny`, or hold the call while paused or while the person decides. When the person says yes, AIView answers `allow`, which is Antigravity's word for "carry on as you would have": Antigravity's own permission rules still apply afterwards.
+
+## Pi
+
+Pi takes extensions instead of hooks. AIView writes one file of its own, `~/.pi/agent/extensions/aiview.ts`, which asks the listener before every tool and blocks the tool when the answer says so. It reads the listener's port and secret from AIView's data folder each time, so the file itself holds no secret. AIView only ever replaces or removes a file it recognises as its own. Pi loads it at its next start or `/reload`.
+
+Pi asks no permission questions of its own, so this is the only place a person is asked. The extension waits with `fetch`, which gives up after five minutes; AIView hands a question back after four, and Pi then carries on.
+
 ## Other agents
 
-A connector gains control by handing a `HookDialect` to the engine's `HookControl`: how a call from that agent reads, and how allow and deny are spelled for it. The decision card, the Pause button and the grades are shared. Antigravity, OpenCode and Pi each offer a point to step in before a tool runs (hooks for the first, a plugin file for the other two); they need a connector that reads their sessions first. See [connectors.md](connectors.md).
+A connector gains control by handing a `HookDialect` to the engine's `HookControl`: how a call from that agent reads, and how allow and deny are spelled for it. The decision card, the Pause button and the grades are shared. OpenCode offers a point to step in from a plugin file, but it is between two plugin APIs and does not publish the shape of its events yet, so it waits for a real installation to build against. See [connectors.md](connectors.md).
 
 ## What has been checked
 
 The decision logic is covered by tests that drive it through the engine. The listener and the settings edit are covered by Rust tests, and the whole path was exercised on Linux by calling the running app the way Claude Code does. It has not yet been exercised against a live Claude Code session.
 
 For Codex and Gemini CLI the same holds: the dialects, the settings edit and the go-between are covered by tests (the go-between against a real local listener), written from each agent's published hook reference in December 2026. Neither has been driven by the live agent yet, and the command line of the go-between has not been tried under the shell Codex uses on Windows.
+
+Antigravity and Pi are in the same state: written from their published hook and extension references and session format in December 2026, covered by tests on made-up calls, never driven by the live agent. For Antigravity the shape of a tool's `result` and the words it uses for why a turn ended are guesses that a real session will correct.

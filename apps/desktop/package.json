@@ -16,8 +16,10 @@
   "dependencies": {
     "@aiview/connector-acp": "workspace:*",
     "@aiview/connector-claude-code": "workspace:*",
+    "@aiview/connector-antigravity": "workspace:*",
     "@aiview/connector-codex": "workspace:*",
     "@aiview/connector-gemini": "workspace:*",
+    "@aiview/connector-pi": "workspace:*",
     "@aiview/engine": "workspace:*",
     "@aiview/narrator": "workspace:*",
     "@aiview/protocol": "workspace:*",

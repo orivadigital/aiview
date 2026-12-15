@@ -32,6 +32,9 @@ importers:
       '@aiview/connector-acp':
         specifier: workspace:*
         version: link:../../packages/connector-acp
+      '@aiview/connector-antigravity':
+        specifier: workspace:*
+        version: link:../../packages/connector-antigravity
       '@aiview/connector-claude-code':
         specifier: workspace:*
         version: link:../../packages/connector-claude-code
@@ -41,6 +44,9 @@ importers:
       '@aiview/connector-gemini':
         specifier: workspace:*
         version: link:../../packages/connector-gemini
+      '@aiview/connector-pi':
+        specifier: workspace:*
+        version: link:../../packages/connector-pi
       '@aiview/engine':
         specifier: workspace:*
         version: link:../../packages/engine
@@ -96,6 +102,9 @@ importers:
       '@aiview/connector-gemini':
         specifier: workspace:*
         version: link:../../packages/connector-gemini
+      '@aiview/connector-pi':
+        specifier: workspace:*
+        version: link:../../packages/connector-pi
       '@aiview/engine':
         specifier: workspace:*
         version: link:../../packages/engine
@@ -153,6 +162,19 @@ importers:
         specifier: ^26.6.12
         version: 26.6.12
 
+  packages/connector-antigravity:
+    dependencies:
+      '@aiview/engine':
+        specifier: workspace:*
+        version: link:../engine
+      '@aiview/protocol':
+        specifier: workspace:*
+        version: link:../protocol
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.12
+        version: 26.6.12
+
   packages/connector-claude-code:
     dependencies:
       '@aiview/engine':
@@ -180,6 +202,19 @@ importers:
         version: 26.6.12
 
   packages/connector-gemini:
+    dependencies:
+      '@aiview/engine':
+        specifier: workspace:*
+        version: link:../engine
+      '@aiview/protocol':
+        specifier: workspace:*
+        version: link:../protocol
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.12
+        version: 26.6.12
+
+  packages/connector-pi:
     dependencies:
       '@aiview/engine':
         specifier: workspace:*

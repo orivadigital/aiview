@@ -1,0 +1,25 @@
+{
+  "name": "@aiview/connector-antigravity",
+  "version": "0.0.0",
+  "description": "Watches and controls Google Antigravity for AIView through the hooks it offers.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "src"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@aiview/engine": "workspace:*",
+    "@aiview/protocol": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12"
+  }
+}

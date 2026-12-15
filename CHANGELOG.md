@@ -6,6 +6,13 @@ All notable changes to AIView are written here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Pi: sessions are read from `~/.pi/agent/sessions`, and an extension AIView adds on request lets
+  it pause Pi, stop what is never allowed and ask first before what is hard to undo.
+- Antigravity (app, IDE and CLI): seen and controlled through its hooks, once connected in
+  settings.
+
 ## [0.1.1] - 2026-12-15
 
 ### Added

@@ -62,6 +62,9 @@ const en = {
   'ctl.unavailable': 'Control needs the installed app.',
   'ctl.note.codex':
     'In Codex, type /hooks once and trust the AIView entry. Codex skips it until you do.',
+  'ctl.note.pi': 'In Pi, type /reload or start it again so it picks AIView up.',
+  'ctl.note.antigravity':
+    'Antigravity only appears in AIView while this is on: it keeps no record AIView can read. What it says between its actions is not shown.',
   'ctl.tier1': 'Everyday',
   'ctl.tier1_what': 'Reading, editing files in the project, running tests. Never interrupted.',
   'ctl.tier2': 'Leaves this computer',
@@ -348,6 +351,9 @@ const ptBR: Record<Key, string> = {
   'ctl.unavailable': 'O controle precisa do app instalado.',
   'ctl.note.codex':
     'No Codex, digite /hooks uma vez e confie na entrada do AIView. O Codex ignora a entrada até você fazer isso.',
+  'ctl.note.pi': 'No Pi, digite /reload ou abra de novo para ele carregar o AIView.',
+  'ctl.note.antigravity':
+    'O Antigravity só aparece no AIView com isto ligado: ele não guarda um registro que o AIView consiga ler. O que ele diz entre uma ação e outra não é mostrado.',
   'ctl.tier1': 'Dia a dia',
   'ctl.tier1_what': 'Ler, editar arquivos do projeto, rodar testes. Nunca é interrompido.',
   'ctl.tier2': 'Sai deste computador',

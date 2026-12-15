@@ -24,6 +24,7 @@ use std::sync::Mutex;
 use std::thread;
 use std::time::Duration;
 
+use crate::plugin;
 use serde::Serialize;
 use serde_json::{json, Map, Value};
 use tauri::{AppHandle, Emitter, Manager, State};
@@ -51,6 +52,9 @@ pub struct Agent {
     /// Extra fields this agent wants on the group or on the handler.
     matcher: Option<&'static str>,
     name: Option<&'static str>,
+    /// The file is `{ "<a name>": { "<event>": [...] } }` instead of
+    /// `{ "hooks": { "<event>": [...] } }`, and only these events take a matcher.
+    named: Option<&'static [&'static str]>,
 }
 
 pub const CLAUDE: Agent = Agent {
@@ -61,6 +65,7 @@ pub const CLAUDE: Agent = Agent {
     timeout: 600,
     matcher: None,
     name: None,
+    named: None,
 };
 pub const CODEX: Agent = Agent {
     id: "codex",
@@ -70,6 +75,7 @@ pub const CODEX: Agent = Agent {
     timeout: 600,
     matcher: None,
     name: None,
+    named: None,
 };
 /// Gemini CLI has one moment, before every tool, and counts in milliseconds.
 pub const GEMINI: Agent = Agent {
@@ -80,10 +86,26 @@ pub const GEMINI: Agent = Agent {
     timeout: 600_000,
     matcher: Some(".*"),
     name: Some("aiview"),
+    named: None,
 };
+/// Antigravity (the app, the IDE and the `agy` CLI) keeps one entry per hook
+/// name, counts in seconds, and is also where AIView learns what it is doing:
+/// it keeps no record AIView can read.
+pub const ANTIGRAVITY: Agent = Agent {
+    id: "antigravity",
+    file: &[".gemini", "config", "hooks.json"],
+    events: &["PreInvocation", "PreToolUse", "PostToolUse", "Stop"],
+    http: false,
+    timeout: 600,
+    matcher: Some(""),
+    name: None,
+    named: Some(&["PreToolUse", "PostToolUse"]),
+};
+/// The name of AIView's entry in a file that keeps one entry per name.
+const ENTRY: &str = "aiview";
 
 fn agent_named(id: &str) -> Result<&'static Agent, String> {
-    [&CLAUDE, &CODEX, &GEMINI]
+    [&CLAUDE, &CODEX, &GEMINI, &ANTIGRAVITY]
         .into_iter()
         .find(|agent| agent.id == id)
         .ok_or_else(|| format!("no control for: {id}"))
@@ -283,15 +305,31 @@ pub fn our_group(agent: &Agent, url: &str, token: &str, command: &str) -> Value 
     if let Some(name) = agent.name {
         handler["name"] = json!(name);
     }
-    let mut group = json!({ "hooks": [handler] });
+    let mut group = json!({ "hooks": [handler.clone()] });
     if let Some(matcher) = agent.matcher {
         group["matcher"] = json!(matcher);
     }
-    group
+    let Some(matched) = agent.named else {
+        return group;
+    };
+    // The whole entry: tool events take groups with a matcher, the others plain handlers.
+    let mut entry = Map::new();
+    for event in agent.events {
+        let handlers = if matched.contains(event) {
+            group.clone()
+        } else {
+            handler.clone()
+        };
+        entry.insert((*event).to_string(), json!([handlers]));
+    }
+    Value::Object(entry)
 }
 
 /// Whether the settings carry exactly this entry, on every event it belongs to.
 pub fn connected(settings: &Value, agent: &Agent, ours: &Value) -> bool {
+    if agent.named.is_some() {
+        return &settings[ENTRY] == ours;
+    }
     agent.events.iter().all(|event| {
         settings["hooks"][event]
             .as_array()
@@ -301,6 +339,13 @@ pub fn connected(settings: &Value, agent: &Agent, ours: &Value) -> bool {
 
 /// Takes AIView's entry out. Everything the person or other tools put there stays.
 pub fn without_ours(mut settings: Value, agent: &Agent) -> Value {
+    if agent.named.is_some() {
+        // Only an entry that runs AIView is AIView's, whatever it is called.
+        if settings[ENTRY].to_string().contains(HELPER) {
+            settings.as_object_mut().expect("object").remove(ENTRY);
+        }
+        return settings;
+    }
     if let Some(hooks) = settings.get_mut("hooks").and_then(Value::as_object_mut) {
         for event in agent.events {
             let emptied = hooks
@@ -327,6 +372,13 @@ pub fn with_ours(settings: Value, agent: &Agent, ours: &Value) -> Result<Value, 
     let root = settings
         .as_object_mut()
         .ok_or("the settings file is not an object")?;
+    if agent.named.is_some() {
+        if root.contains_key(ENTRY) {
+            return Err(format!("another hook is already called \"{ENTRY}\""));
+        }
+        root.insert(ENTRY.to_string(), ours.clone());
+        return Ok(settings);
+    }
     let hooks = root
         .entry("hooks")
         .or_insert_with(|| Value::Object(Map::new()))
@@ -402,6 +454,15 @@ pub fn control_status(
     hooks: State<Option<Hooks>>,
     agent: String,
 ) -> Result<ControlStatus, String> {
+    if let Some(plugin) = plugin::named(&agent) {
+        let path = plugin.path(&app.path().home_dir().map_err(|e| e.to_string())?);
+        let data = app.path().app_data_dir().map_err(|e| e.to_string())?;
+        return Ok(ControlStatus {
+            available: hooks.is_some(),
+            connected: hooks.is_some() && plugin::connected(&path, &plugin.text(&data)),
+            settings: path.display().to_string(),
+        });
+    }
     let agent = agent_named(&agent)?;
     let path = settings_file(&app, agent)?;
     let connected = match hooks.as_ref() {
@@ -434,6 +495,14 @@ pub fn control_connect(
     agent: String,
     on: bool,
 ) -> Result<(), String> {
+    if let Some(plugin) = plugin::named(&agent) {
+        if on && hooks.is_none() {
+            return Err("AIView could not open its local listener".into());
+        }
+        let path = plugin.path(&app.path().home_dir().map_err(|e| e.to_string())?);
+        let data = app.path().app_data_dir().map_err(|e| e.to_string())?;
+        return plugin::connect(&path, &plugin.text(&data), on);
+    }
     let agent = agent_named(&agent)?;
     let path = settings_file(&app, agent)?;
     let settings = read(&path)?;
@@ -590,6 +659,35 @@ mod tests {
         assert_eq!(entry["hooks"][0]["timeout"], 600_000);
         assert!(connected(&gemini, &GEMINI, &ours));
         assert_eq!(without_ours(gemini, &GEMINI), json!({ "theme": "dark" }));
+    }
+
+    #[test]
+    fn antigravity_gets_one_entry_of_its_own_beside_the_persons_hooks() {
+        let command = helper_command("/opt/AIView/aiview", &ANTIGRAVITY, "/data");
+        let ours = our_group(&ANTIGRAVITY, "", "", &command);
+        let handler = json!({ "type": "command", "command": command, "timeout": 600 });
+        assert_eq!(
+            ours,
+            json!({
+                "PreInvocation": [handler],
+                "PreToolUse": [{ "matcher": "", "hooks": [handler] }],
+                "PostToolUse": [{ "matcher": "", "hooks": [handler] }],
+                "Stop": [handler]
+            })
+        );
+        let theirs =
+            json!({ "my-linter": { "PostToolUse": [{ "matcher": "edit_file", "hooks": [] }] } });
+        let both = with_ours(theirs.clone(), &ANTIGRAVITY, &ours).unwrap();
+        assert!(connected(&both, &ANTIGRAVITY, &ours));
+        assert_eq!(both["my-linter"], theirs["my-linter"]);
+        // Connecting again replaces AIView's entry instead of failing on it.
+        assert_eq!(with_ours(both.clone(), &ANTIGRAVITY, &ours).unwrap(), both);
+        assert_eq!(without_ours(both, &ANTIGRAVITY), theirs);
+
+        // A hook of the person's that happens to be called "aiview" is left alone.
+        let taken = json!({ "aiview": { "Stop": [{ "type": "command", "command": "say done" }] } });
+        assert!(with_ours(taken.clone(), &ANTIGRAVITY, &ours).is_err());
+        assert_eq!(without_ours(taken.clone(), &ANTIGRAVITY), taken);
     }
 
     #[test]

@@ -4,6 +4,7 @@ import { grokBuild } from '@aiview/connector-acp';
 import { claudeCode } from '@aiview/connector-claude-code';
 import { codex } from '@aiview/connector-codex';
 import { gemini } from '@aiview/connector-gemini';
+import { pi } from '@aiview/connector-pi';
 import {
   Engine,
   type FileFeed,
@@ -40,6 +41,7 @@ function feed<T extends Found['type']>(type: T, connector: string) {
 const engine = new Engine();
 engine.use(claudeCode(feed('lines', 'claude-code') as LineFeed));
 engine.use(codex(feed('lines', 'codex') as LineFeed));
+engine.use(pi(feed('lines', 'pi') as LineFeed));
 engine.use(grokBuild(feed('lines', 'grok') as LineFeed));
 engine.use(gemini(feed('files', 'gemini') as FileFeed));
 
