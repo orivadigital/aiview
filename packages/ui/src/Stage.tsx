@@ -17,7 +17,7 @@ export function Stage({ client }: { client: AiviewClient }) {
   const narrate = useMemo<Narrate | undefined>(
     () =>
       client.narrate && sessionId
-        ? (beatId) => client.narrate!(sessionId, beatId, locale)
+        ? (beatId, ask) => client.narrate!(sessionId, beatId, locale, ask)
         : undefined,
     [client, sessionId, locale],
   );

@@ -31,7 +31,12 @@ pub fn watch(app: AppHandle, watchers: State<Watchers>, connector: String) -> Re
         "claude-code" => claude_code_root(&app)?,
         other => return Err(format!("unknown connector: {other}")),
     };
-    if !watchers.0.lock().map_err(|e| e.to_string())?.insert(connector.clone()) {
+    if !watchers
+        .0
+        .lock()
+        .map_err(|e| e.to_string())?
+        .insert(connector.clone())
+    {
         return Ok(());
     }
 
@@ -59,7 +64,11 @@ pub fn watch(app: AppHandle, watchers: State<Watchers>, connector: String) -> Re
 fn claude_code_root(app: &AppHandle) -> Result<PathBuf, String> {
     let base = match std::env::var_os("CLAUDE_CONFIG_DIR") {
         Some(dir) => PathBuf::from(dir),
-        None => app.path().home_dir().map_err(|e| e.to_string())?.join(".claude"),
+        None => app
+            .path()
+            .home_dir()
+            .map_err(|e| e.to_string())?
+            .join(".claude"),
     };
     Ok(base.join("projects"))
 }

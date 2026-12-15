@@ -183,9 +183,10 @@ const THOUGHTS: Array<[starts: string, told: Told]> = [
 /**
  * Stands in for a real narrator in the demo: it knows the demo's own files,
  * tests and thoughts by heart, and answers after a short pause the way a
- * model would. It makes no network calls.
+ * model would. It makes no network calls. With `unasked` off it explains only
+ * when asked, the way a real narrator does for small things.
  */
-export function demoNarrator(delayMs = 600): Narrator {
+export function demoNarrator(delayMs = 600, unasked = true): Narrator {
   const tell = (request: NarrationRequest): Narration | undefined => {
     const language = request.locale === 'pt-BR' ? 'pt-BR' : 'en';
     switch (request.kind) {
@@ -218,5 +219,6 @@ export function demoNarrator(delayMs = 600): Narrator {
     id: 'demo',
     explain: (request) =>
       new Promise((resolve) => setTimeout(() => resolve(tell(request)), delayMs)),
+    ...(unasked ? {} : { wants: () => false }),
   };
 }

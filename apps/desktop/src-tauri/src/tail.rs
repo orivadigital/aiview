@@ -37,7 +37,11 @@ pub struct Tailer {
 
 impl Tailer {
     pub fn new(recent: Duration) -> Self {
-        Self { tracked: HashMap::new(), first_scan: true, recent }
+        Self {
+            tracked: HashMap::new(),
+            first_scan: true,
+            recent,
+        }
     }
 
     /// Checks every file once and returns what was appended since last time.
@@ -45,7 +49,9 @@ impl Tailer {
         let now = SystemTime::now();
         let mut batches = Vec::new();
         for file in files {
-            let Ok(meta) = fs::metadata(file) else { continue };
+            let Ok(meta) = fs::metadata(file) else {
+                continue;
+            };
             let size = meta.len();
             let first_scan = self.first_scan;
             let recent = self.recent;
@@ -56,7 +62,10 @@ impl Tailer {
                         .ok()
                         .and_then(|modified| now.duration_since(modified).ok())
                         .is_none_or(|age| age <= recent);
-                Tracked { offset: if fresh { 0 } else { size }, partial: Vec::new() }
+                Tracked {
+                    offset: if fresh { 0 } else { size },
+                    partial: Vec::new(),
+                }
             });
             if size < state.offset {
                 // The file was rewritten; start over.
@@ -68,7 +77,10 @@ impl Tailer {
             }
             let lines = read_new(file, state, size).unwrap_or_default();
             for chunk in lines.chunks(MAX_LINES_PER_BATCH) {
-                batches.push(Batch { file: file.clone(), lines: chunk.to_vec() });
+                batches.push(Batch {
+                    file: file.clone(),
+                    lines: chunk.to_vec(),
+                });
             }
         }
         self.first_scan = false;
@@ -111,7 +123,11 @@ pub fn claude_code_transcripts(root: &Path) -> Vec<PathBuf> {
         }
         for entry in entries(&project) {
             if entry.is_dir() {
-                files.extend(entries(&entry.join("subagents")).into_iter().filter(|p| is_jsonl(p)));
+                files.extend(
+                    entries(&entry.join("subagents"))
+                        .into_iter()
+                        .filter(|p| is_jsonl(p)),
+                );
             } else if is_jsonl(&entry) {
                 files.push(entry);
             }
@@ -126,7 +142,10 @@ fn is_jsonl(path: &Path) -> bool {
 
 fn entries(dir: &Path) -> Vec<PathBuf> {
     fs::read_dir(dir)
-        .map(|read| read.filter_map(|entry| entry.ok().map(|e| e.path())).collect())
+        .map(|read| {
+            read.filter_map(|entry| entry.ok().map(|e| e.path()))
+                .collect()
+        })
         .unwrap_or_default()
 }
 
@@ -143,7 +162,13 @@ mod tests {
     }
 
     fn append(path: &Path, bytes: &[u8]) {
-        fs::OpenOptions::new().create(true).append(true).open(path).unwrap().write_all(bytes).unwrap();
+        fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(path)
+            .unwrap()
+            .write_all(bytes)
+            .unwrap();
     }
 
     #[test]
@@ -154,7 +179,13 @@ mod tests {
 
         append(&file, b"{\"a\":1}\n{\"b\":\"caf");
         let batches = tailer.poll(std::slice::from_ref(&file));
-        assert_eq!(batches, vec![Batch { file: file.clone(), lines: vec!["{\"a\":1}".into()] }]);
+        assert_eq!(
+            batches,
+            vec![Batch {
+                file: file.clone(),
+                lines: vec!["{\"a\":1}".into()]
+            }]
+        );
 
         // "é" is two bytes; write them in separate appends.
         append(&file, &[0xC3]);
@@ -176,7 +207,10 @@ mod tests {
         std::thread::sleep(Duration::from_millis(20));
         assert!(tailer.poll(std::slice::from_ref(&file)).is_empty());
         append(&file, b"{\"new\":true}\n");
-        assert_eq!(tailer.poll(&[file])[0].lines, vec!["{\"new\":true}".to_string()]);
+        assert_eq!(
+            tailer.poll(&[file])[0].lines,
+            vec!["{\"new\":true}".to_string()]
+        );
     }
 
     #[test]
@@ -195,7 +229,10 @@ mod tests {
         let project = root.join("-Users-me-app");
         fs::create_dir_all(project.join("abc").join("subagents")).unwrap();
         append(&project.join("abc.jsonl"), b"{}\n");
-        append(&project.join("abc").join("subagents").join("agent-1.jsonl"), b"{}\n");
+        append(
+            &project.join("abc").join("subagents").join("agent-1.jsonl"),
+            b"{}\n",
+        );
         append(&project.join("notes.txt"), b"x");
         let mut found = claude_code_transcripts(&root);
         found.sort();

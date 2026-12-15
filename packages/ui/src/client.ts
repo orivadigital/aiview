@@ -1,4 +1,4 @@
-import type { Engine, Locale, SessionDelta } from '@aiview/engine';
+import type { Engine, Locale, NarrationAsk, SessionDelta } from '@aiview/engine';
 import type {
   Command,
   CommandResult,
@@ -22,10 +22,17 @@ export interface AiviewClient {
   view(sessionId: string, atSeq?: number): Promise<SessionView | undefined>;
   command(command: Command): Promise<CommandResult>;
   /** Explains one beat in plain words. Absent when no narrator is set up. */
-  narrate?(sessionId: string, beatId: string, locale: Locale): Promise<Narration | undefined>;
+  narrate?(
+    sessionId: string,
+    beatId: string,
+    locale: Locale,
+    ask?: NarrationAsk,
+  ): Promise<Narration | undefined>;
 }
 
 export function localClient(engine: Engine): AiviewClient {
+  const narrate: AiviewClient['narrate'] = (sessionId, beatId, locale, ask) =>
+    engine.narrate(sessionId, beatId, locale, ask);
   return {
     subscribe(listener) {
       const sent = new Map<string, number>();
@@ -45,8 +52,9 @@ export function localClient(engine: Engine): AiviewClient {
     },
     view: async (sessionId, atSeq) => engine.view(sessionId, atSeq),
     command: (command) => engine.command(command),
-    narrate: engine.narrates
-      ? (sessionId, beatId, locale) => engine.narrate(sessionId, beatId, locale)
-      : undefined,
+    // Read each time: a narrator can be set up or removed while the app is open.
+    get narrate() {
+      return engine.narrates ? narrate : undefined;
+    },
   };
 }

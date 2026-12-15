@@ -1,12 +1,29 @@
 import { formatPhrase } from '@aiview/engine';
 import type { SessionSummary } from '@aiview/protocol';
+import { useSyncExternalStore } from 'react';
+import type { NarratorDesk } from './desk';
 import { Mark } from './Mark';
 import { type Theme, useAiview } from './store';
 import { t } from './strings';
 
 const THEMES: Theme[] = ['system', 'light', 'dark'];
 
-export function Sidebar() {
+interface Props {
+  /** Opens the settings for explanations. Absent where the shell has none. */
+  onSettings?: () => void;
+  trouble?: NarratorDesk;
+}
+
+const never = () => () => {};
+
+export function Sidebar({ onSettings, trouble }: Props) {
+  const narrator = useSyncExternalStore(trouble?.subscribe ?? never, () => trouble?.state());
+  const problem =
+    narrator?.trouble === 'key' || narrator?.trouble === 'model'
+      ? (`trouble.${narrator.trouble}` as const)
+      : narrator?.spent
+        ? ('trouble.spent' as const)
+        : undefined;
   const sessions = useAiview((s) => s.sessions);
   const selected = useAiview((s) => s.selected);
   const select = useAiview((s) => s.select);
@@ -31,7 +48,17 @@ export function Sidebar() {
           />
         ))}
       </nav>
+      {problem && (
+        <button type="button" className="av-trouble" onClick={onSettings}>
+          {t(locale, problem)}
+        </button>
+      )}
       <div className="av-prefs">
+        {onSettings && (
+          <button type="button" className="av-quiet" onClick={onSettings}>
+            {t(locale, 'set.open')}
+          </button>
+        )}
         <button
           type="button"
           className="av-quiet"

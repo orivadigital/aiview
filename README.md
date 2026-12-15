@@ -82,7 +82,7 @@ A few notes on that table, to be fair:
 
 "What that file is for" comes from conventions, not from a model: a `route.ts` under `app/api/newsletter` is "an address of the app: /api/newsletter" no matter which agent wrote it. No extra AI calls, no extra cost.
 
-For what the code actually _does_, what each test checks, and the agent's thinking in your own language, AIView can ask a model you choose (a light one by default, or one running on your machine). That part is optional and is described in [docs/narrator.md](docs/narrator.md); the demo shows it with a scripted stand-in.
+For what the code actually _does_, what each test checks, and the agent's thinking in your own language, AIView can ask your own AI: Anthropic, OpenAI, Google Gemini, xAI Grok, DeepSeek, or a model running on your machine. It uses the provider's light model, explains only what is on your screen and worth explaining, never explains the same thing twice, and stops at a daily token allowance you set. Your key stays in the system keychain. That part is optional and is described in [docs/narrator.md](docs/narrator.md); the demo shows it with a scripted stand-in.
 
 **A calm history of what it did.** Five files read in a row become "Read 5 files". A failed test run is marked as failed, whatever the agent says about it afterwards.
 
@@ -159,6 +159,7 @@ The desktop app is a thin Rust shell (Tauri): a few megabytes, light on memory, 
 | [`@aiview/protocol`](packages/protocol)                           | The event contract                 |
 | [`@aiview/engine`](packages/engine)                               | Events in, human-readable view out |
 | [`@aiview/connector-claude-code`](packages/connector-claude-code) | Claude Code                        |
+| [`@aiview/narrator`](packages/narrator)                           | Plain-word explanations, cheaply   |
 | [`@aiview/ui`](packages/ui)                                       | The interface                      |
 | [`apps/desktop`](apps/desktop)                                    | The desktop app                    |
 

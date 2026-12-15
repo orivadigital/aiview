@@ -10,7 +10,7 @@ import {
   type SessionView,
 } from '@aiview/protocol';
 import type { Connector } from './connector';
-import { NarrationCache, type Narrator, narrationRequest } from './narrator';
+import { type NarrationAsk, NarrationCache, type Narrator, narrationRequest } from './narrator';
 import type { Locale } from './phrases';
 import { SessionBuilder } from './session';
 
@@ -91,14 +91,19 @@ export class Engine {
    * An explanation of one beat for a person, in their language. Asked for
    * when the beat is looked at, never ahead of time, and remembered after.
    */
-  async narrate(sessionId: string, beatId: string, locale: Locale): Promise<Narration | undefined> {
+  async narrate(
+    sessionId: string,
+    beatId: string,
+    locale: Locale,
+    ask: NarrationAsk = {},
+  ): Promise<Narration | undefined> {
     if (!this.narration) return undefined;
     const beat = this.sessions
       .get(sessionId)
       ?.builder.snapshot()
       .beats.find((candidate) => candidate.id === beatId);
-    const request = beat && narrationRequest(beat, locale);
-    return request ? this.narration.get(request) : undefined;
+    const request = beat && narrationRequest(beat, locale, ask.depth);
+    return request ? this.narration.get(request, ask.asked ?? false) : undefined;
   }
 
   async start(): Promise<void> {
