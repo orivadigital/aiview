@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { AiviewClient } from './client';
-import type { ControlDesk, NarratorDesk } from './desk';
+import type { AppDesk, ControlDesk, NarratorDesk } from './desk';
 import { Settings } from './Settings';
 import { Sidebar } from './Sidebar';
 import { Stage } from './Stage';
@@ -11,10 +11,12 @@ export function App({
   client,
   narrator,
   control,
+  app,
 }: {
   client: AiviewClient;
   narrator?: NarratorDesk;
   control?: ControlDesk;
+  app?: AppDesk;
 }) {
   const [settings, setSettings] = useState(false);
   // Who explains can change while the app is open; the stage starts over with the new narrator.
@@ -37,7 +39,7 @@ export function App({
   return (
     <div className="av-app">
       <Sidebar
-        onSettings={narrator || control ? () => setSettings(true) : undefined}
+        onSettings={narrator || control || app ? () => setSettings(true) : undefined}
         trouble={narrator}
       />
       <Stage key={String(explains)} client={client} />
@@ -45,6 +47,7 @@ export function App({
         <Settings
           narrator={narrator}
           control={control}
+          app={app}
           locale={locale}
           onClose={() => setSettings(false)}
         />

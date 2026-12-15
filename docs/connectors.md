@@ -2,13 +2,15 @@
 
 ## What ships
 
-| Agent                    | Package                    | How it is watched                                               | Control                           |
-| ------------------------ | -------------------------- | --------------------------------------------------------------- | --------------------------------- |
-| Claude Code              | `connector-claude-code`    | Transcripts under `~/.claude/projects` (or `CLAUDE_CONFIG_DIR`) | Pause, allow, deny, through hooks |
-| Codex                    | `connector-codex`          | Rollouts under `~/.codex/sessions` (or `CODEX_HOME`)            | Watch only                        |
-| Gemini CLI               | `connector-gemini`         | Session files under `~/.gemini/tmp/<project>/chats`             | Watch only                        |
-| Grok Build               | `connector-acp`            | ACP update logs under `~/.grok/sessions`                        | Watch only                        |
-| Anything with an ACP log | `connector-acp` (`acpLog`) | JSON-RPC or bare `session/update` lines                         | Watch only                        |
+| Agent                    | Package                    | How it is watched                                                     | Control                                        |
+| ------------------------ | -------------------------- | --------------------------------------------------------------------- | ---------------------------------------------- |
+| Claude Code              | `connector-claude-code`    | Transcripts under `~/.claude/projects` (or `CLAUDE_CONFIG_DIR`)       | Pause, allow, deny, through hooks              |
+| Codex                    | `connector-codex`          | Rollouts under `~/.codex/sessions` (or `CODEX_HOME`)                  | Pause, allow, deny, through hooks              |
+| Gemini CLI               | `connector-gemini`         | Session files under `~/.gemini/tmp/<project>/chats`                   | Pause, deny, ask first, through hooks          |
+| Pi                       | `connector-pi`             | Session files under `~/.pi/agent/sessions` (or `PI_CODING_AGENT_DIR`) | Pause, deny, ask first, through an extension   |
+| Antigravity              | `connector-antigravity`    | Its hooks, once connected in settings. It keeps no readable record    | Pause, deny, ask first, through the same hooks |
+| Grok Build               | `connector-acp`            | ACP update logs under `~/.grok/sessions`                              | Watch only                                     |
+| Anything with an ACP log | `connector-acp` (`acpLog`) | JSON-RPC or bare `session/update` lines                               | Watch only                                     |
 
 **DeepSeek, and other models with an Anthropic-compatible endpoint,** are usually run through Claude Code pointed at that endpoint. Claude Code writes the same transcripts whichever model answers, so those sessions appear through the Claude Code connector, control included, and the model's own name is shown.
 
@@ -16,6 +18,8 @@
 
 Notes on each:
 
+- **Pi** keeps a session as a tree: going back and trying again adds a branch. AIView shows it in the order it was written. An `edit` with several replacements becomes one step per replacement.
+- **Antigravity** stores conversations in a database of unnamed binary fields, so AIView does not read them. Its hooks report the prompt, each tool before and after it runs, and the end of a turn; what the agent says and thinks in between is not in the hooks and is not shown. Nothing appears until the person connects it in settings.
 - **Codex** says most things twice in a rollout: what was sent to the model and what was shown to the person. Prompts, replies and thoughts are taken from what was shown, tool calls from what was sent. A patch that touches three files becomes three steps.
 - **Gemini CLI** rewrites one JSON file per session instead of appending to a log. The file is read again in full when it changes and only what is new is reported. The folder a session runs in is not in the file, so those sessions are titled by their first request.
 - **Grok Build** records ACP updates, so it shares its parser with every other ACP agent. `AcpLog` also follows live JSON-RPC traffic, permission questions and answers included, which is what an editor-side bridge will use.

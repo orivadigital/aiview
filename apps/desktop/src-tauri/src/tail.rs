@@ -168,6 +168,15 @@ pub fn grok_updates(root: &Path) -> Vec<PathBuf> {
         .collect()
 }
 
+/// Pi keeps `<root>/<folder worked in>/<time>_<id>.jsonl`.
+pub fn pi_sessions(root: &Path) -> Vec<PathBuf> {
+    entries(root)
+        .iter()
+        .flat_map(|folder| entries(folder))
+        .filter(|file| is_jsonl(file))
+        .collect()
+}
+
 /// Gemini CLI keeps `<root>/<project>/chats/session-*.json`.
 pub fn gemini_sessions(root: &Path) -> Vec<PathBuf> {
     entries(root)
@@ -349,6 +358,12 @@ mod tests {
         append(&day.join("rollout-2026-12-15T01-02-03-abc.jsonl"), b"{}\n");
         append(&day.join("notes.jsonl"), b"{}\n");
         assert_eq!(codex_rollouts(&root.join("codex")).len(), 1);
+
+        let pi = root.join("pi").join("--home-me-shop--");
+        fs::create_dir_all(&pi).unwrap();
+        fs::write(pi.join("2026-12-15T04-00-00-000Z_7c9e6679.jsonl"), "{}\n").unwrap();
+        fs::write(pi.join("notes.txt"), "x").unwrap();
+        assert_eq!(pi_sessions(&root.join("pi")).len(), 1);
 
         let session = root.join("grok").join("%2Fhome%2Fme").join("s1");
         fs::create_dir_all(&session).unwrap();

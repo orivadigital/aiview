@@ -35,6 +35,7 @@
     "@aiview/connector-claude-code": "workspace:*",
     "@aiview/connector-codex": "workspace:*",
     "@aiview/connector-gemini": "workspace:*",
+    "@aiview/connector-pi": "workspace:*",
     "@aiview/engine": "workspace:*",
     "@aiview/protocol": "workspace:*",
     "@aiview/ui": "workspace:*",

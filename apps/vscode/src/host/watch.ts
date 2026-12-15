@@ -48,6 +48,13 @@ export const SOURCES: Record<
       return sessions.map((session) => join(session, 'updates.jsonl'));
     },
   },
+  pi: {
+    mode: 'lines',
+    async list(home) {
+      const root = join(process.env.PI_CODING_AGENT_DIR || join(home, '.pi', 'agent'), 'sessions');
+      return (await flat(await under(root), under)).filter((file) => file.endsWith('.jsonl'));
+    },
+  },
   gemini: {
     mode: 'files',
     async list(home) {

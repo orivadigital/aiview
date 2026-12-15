@@ -58,6 +58,19 @@ export const es: Record<Key, string> = {
   'ctl.unavailable': 'El control necesita la app instalada.',
   'ctl.note.codex':
     'En Codex, escribe /hooks una vez y confía en la entrada de AIView. Codex la ignora hasta que lo hagas.',
+  'ctl.note.pi': 'En Pi, escribe /reload o ábrelo de nuevo para que cargue AIView.',
+  'ctl.note.antigravity':
+    'Antigravity solo aparece en AIView con esto activado: no guarda un registro que AIView pueda leer. Lo que dice entre una acción y otra no se muestra.',
+  'set.tab.app': 'Aplicación',
+  'app.title': 'AIView en segundo plano',
+  'app.about':
+    'Cerrar la ventana no detiene AIView. Sigue observando desde la bandeja, junto al reloj, y vuelve cuando un agente te necesita. Para detenerlo, haz clic derecho en su icono y elige Salir.',
+  'app.autostart': 'Abrir AIView con el ordenador',
+  'app.autostart_what': 'Empieza en silencio, sin ventana, y cuando lo abras ya estará todo aquí.',
+  'app.no_tray': 'Este sistema no tiene bandeja, así que AIView se cierra con su ventana.',
+  'app.needs_app': 'Esto necesita la app instalada.',
+  'tray.open': 'Abrir AIView',
+  'tray.quit': 'Salir de AIView',
   'ctl.tier1': 'Cotidiano',
   'ctl.tier1_what': 'Leer, editar archivos del proyecto, ejecutar pruebas. Nunca se interrumpe.',
   'ctl.tier2': 'Sale de este equipo',

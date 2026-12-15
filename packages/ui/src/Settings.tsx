@@ -10,7 +10,7 @@ import {
   resolve,
 } from '@aiview/narrator';
 import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import type { ControlDesk, ControlStatus, NarratorDesk } from './desk';
+import type { AppDesk, AppStatus, ControlDesk, ControlStatus, NarratorDesk } from './desk';
 import { t } from './strings';
 
 interface Props {
@@ -19,22 +19,34 @@ interface Props {
   onClose: () => void;
 }
 
-type Tab = 'explain' | 'control';
+type Tab = 'explain' | 'control' | 'app';
+
+/** What a person has to know about one agent: after connecting it, or always. */
+const NOTES: Record<string, { key: Parameters<typeof t>[1]; always?: boolean }> = {
+  codex: { key: 'ctl.note.codex' },
+  pi: { key: 'ctl.note.pi' },
+  antigravity: { key: 'ctl.note.antigravity', always: true },
+};
 
 /** Everything a person can set, in one quiet window: who explains, and what AIView may stop. */
 export function Settings({
   narrator,
   control,
+  app,
   locale,
   onClose,
 }: {
   narrator?: NarratorDesk;
   control?: ControlDesk;
+  app?: AppDesk;
   locale: Locale;
   onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [tab, setTab] = useState<Tab>(narrator ? 'explain' : 'control');
+  const tabs = (['explain', 'control', 'app'] as const).filter(
+    (id) => ({ explain: narrator, control, app })[id],
+  );
+  const [tab, setTab] = useState<Tab>(tabs[0] ?? 'explain');
   useEffect(() => {
     dialog.current?.showModal();
   }, []);
@@ -47,9 +59,9 @@ export function Settings({
       onClick={(event) => event.target === dialog.current && onClose()}
       onKeyDown={() => {}}
     >
-      {narrator && control && (
+      {tabs.length > 1 && (
         <div className="av-tabs" role="tablist">
-          {(['explain', 'control'] as const).map((id) => (
+          {tabs.map((id) => (
             <button
               key={id}
               type="button"
@@ -68,7 +80,81 @@ export function Settings({
       {tab === 'control' && control && (
         <ControlSettings desk={control} locale={locale} onClose={onClose} />
       )}
+      {tab === 'app' && app && <AppSettings desk={app} locale={locale} onClose={onClose} />}
     </dialog>
+  );
+}
+
+/** AIView as a program: it stays in the tray, and may start with the computer. */
+function AppSettings({
+  desk,
+  locale,
+  onClose,
+}: {
+  desk: AppDesk;
+  locale: Locale;
+  onClose: () => void;
+}) {
+  const [status, setStatus] = useState<AppStatus>();
+  const [failed, setFailed] = useState<string>();
+  const refresh = () => desk.status().then(setStatus, (error) => setFailed(String(error)));
+  // biome-ignore lint/correctness/useExhaustiveDependencies: asked once when the screen opens
+  useEffect(() => {
+    void refresh();
+  }, [desk]);
+
+  const toggle = async (on: boolean) => {
+    setFailed(undefined);
+    try {
+      await desk.setAutostart(on);
+    } catch (error) {
+      setFailed(error instanceof Error ? error.message : String(error));
+    }
+    await refresh();
+  };
+
+  return (
+    <div className="av-settings-body">
+      <header>
+        <h2>{t(locale, 'app.title')}</h2>
+        <p>
+          {t(
+            locale,
+            status && !status.available
+              ? 'app.needs_app'
+              : status && !status.stays
+                ? 'app.no_tray'
+                : 'app.about',
+          )}
+        </p>
+      </header>
+
+      <div className="av-field">
+        <label className="av-switch">
+          <input
+            type="checkbox"
+            checked={status?.autostart ?? false}
+            disabled={!status?.available}
+            onChange={(event) => void toggle(event.target.checked)}
+          />
+          <span>{t(locale, 'app.autostart')}</span>
+        </label>
+        <p className="av-hint">{t(locale, 'app.autostart_what')}</p>
+      </div>
+
+      {failed && (
+        <p className="av-tried" data-state="failed">
+          {t(locale, 'set.check_failed', { why: failed })}
+        </p>
+      )}
+
+      <footer>
+        <span />
+        <button type="button" className="av-button av-primary" onClick={onClose}>
+          {t(locale, 'ctl.done')}
+        </button>
+      </footer>
+    </div>
   );
 }
 
@@ -134,8 +220,8 @@ function ControlSettings({
                     agent: agent.name,
                   })}
             </p>
-            {now?.connected && agent.id === 'codex' && (
-              <p className="av-hint">{t(locale, 'ctl.note.codex')}</p>
+            {NOTES[agent.id] && (now?.connected || NOTES[agent.id]!.always) && (
+              <p className="av-hint">{t(locale, NOTES[agent.id]!.key)}</p>
             )}
           </div>
         );

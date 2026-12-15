@@ -8,7 +8,8 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, State};
 
 use crate::tail::{
-    claude_code_transcripts, codex_rollouts, gemini_sessions, grok_updates, Rereader, Tailer,
+    claude_code_transcripts, codex_rollouts, gemini_sessions, grok_updates, pi_sessions, Rereader,
+    Tailer,
 };
 
 const POLL: Duration = Duration::from_millis(500);
@@ -58,6 +59,10 @@ pub fn watch(app: AppHandle, watchers: State<Watchers>, connector: String) -> Re
         "grok" => (
             dir_from_env("GROK_HOME", home.join(".grok")).join("sessions"),
             Records::Lines(grok_updates),
+        ),
+        "pi" => (
+            dir_from_env("PI_CODING_AGENT_DIR", home.join(".pi").join("agent")).join("sessions"),
+            Records::Lines(pi_sessions),
         ),
         "gemini" => (
             home.join(".gemini").join("tmp"),

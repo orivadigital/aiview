@@ -62,6 +62,20 @@ const en = {
   'ctl.unavailable': 'Control needs the installed app.',
   'ctl.note.codex':
     'In Codex, type /hooks once and trust the AIView entry. Codex skips it until you do.',
+  'ctl.note.pi': 'In Pi, type /reload or start it again so it picks AIView up.',
+  'ctl.note.antigravity':
+    'Antigravity only appears in AIView while this is on: it keeps no record AIView can read. What it says between its actions is not shown.',
+  'set.tab.app': 'App',
+  'app.title': 'AIView in the background',
+  'app.about':
+    'Closing the window does not stop AIView. It keeps watching from the tray, next to the clock, and comes back when an agent needs you. To stop it, right-click its icon and choose Quit.',
+  'app.autostart': 'Open AIView with the computer',
+  'app.autostart_what':
+    'It starts quietly, with no window, so everything is already here when you open it.',
+  'app.no_tray': 'This system has no tray, so AIView closes with its window.',
+  'app.needs_app': 'This needs the installed app.',
+  'tray.open': 'Open AIView',
+  'tray.quit': 'Quit AIView',
   'ctl.tier1': 'Everyday',
   'ctl.tier1_what': 'Reading, editing files in the project, running tests. Never interrupted.',
   'ctl.tier2': 'Leaves this computer',
@@ -348,6 +362,20 @@ const ptBR: Record<Key, string> = {
   'ctl.unavailable': 'O controle precisa do app instalado.',
   'ctl.note.codex':
     'No Codex, digite /hooks uma vez e confie na entrada do AIView. O Codex ignora a entrada até você fazer isso.',
+  'ctl.note.pi': 'No Pi, digite /reload ou abra de novo para ele carregar o AIView.',
+  'ctl.note.antigravity':
+    'O Antigravity só aparece no AIView com isto ligado: ele não guarda um registro que o AIView consiga ler. O que ele diz entre uma ação e outra não é mostrado.',
+  'set.tab.app': 'Aplicativo',
+  'app.title': 'AIView em segundo plano',
+  'app.about':
+    'Fechar a janela não encerra o AIView. Ele continua acompanhando pela bandeja, ao lado do relógio, e volta quando um agente precisa de você. Para encerrar, clique com o botão direito no ícone e escolha Sair.',
+  'app.autostart': 'Abrir o AIView junto com o computador',
+  'app.autostart_what':
+    'Ele começa em silêncio, sem janela, e quando você abrir já está tudo aqui.',
+  'app.no_tray': 'Este sistema não tem bandeja, então o AIView fecha junto com a janela.',
+  'app.needs_app': 'Isto precisa do app instalado.',
+  'tray.open': 'Abrir o AIView',
+  'tray.quit': 'Sair do AIView',
   'ctl.tier1': 'Dia a dia',
   'ctl.tier1_what': 'Ler, editar arquivos do projeto, rodar testes. Nunca é interrompido.',
   'ctl.tier2': 'Sai deste computador',

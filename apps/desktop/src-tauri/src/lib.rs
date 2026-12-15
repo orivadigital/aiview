@@ -9,8 +9,10 @@
 
 use tauri::Manager;
 
+mod background;
 mod cli;
 mod hooks;
+mod plugin;
 mod providers;
 mod store;
 mod tail;
@@ -40,6 +42,15 @@ pub fn hook_helper() -> bool {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        // Opened a second time, AIView shows the copy that is already running.
+        .plugin(tauri_plugin_single_instance::init(|app, _, _| {
+            background::open(app)
+        }))
+        .plugin(tauri_plugin_autostart::init(
+            tauri_plugin_autostart::MacosLauncher::LaunchAgent,
+            Some(vec![background::QUIET]),
+        ))
+        .manage(background::Background::default())
         .manage(watch::Watchers::default())
         // A redirect could carry the person's key to another host, so none is followed.
         .manage(
@@ -62,15 +73,27 @@ pub fn run() {
             providers::key_forget,
             providers::provider_send,
             cli::cli_found,
-            cli::cli_run
+            cli::cli_run,
+            background::background_status,
+            background::background_autostart,
+            background::background_labels,
+            background::background_needs_you
         ])
         .setup(|app| {
             let hooks = hooks::start(app.handle());
             app.manage(hooks);
+            background::start(app.handle());
             Ok(())
         })
-        .run(tauri::generate_context!())
-        .expect("AIView failed to start");
+        .build(tauri::generate_context!())
+        .expect("AIView failed to start")
+        .run(|_app, _event| {
+            // On a Mac, clicking the icon in the Dock brings a closed window back.
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Reopen { .. } = _event {
+                background::open(_app);
+            }
+        });
 }
 
 #[cfg(test)]

@@ -22,6 +22,22 @@ export interface NarratorDesk {
   subscribe(listener: () => void): () => void;
 }
 
+/** How AIView behaves as a program on this computer. */
+export interface AppStatus {
+  /** The installed app is running, so these choices can be made at all. */
+  available: boolean;
+  /** Closing the window keeps AIView running, with an icon in the tray. */
+  stays: boolean;
+  /** AIView starts with the computer. */
+  autostart: boolean;
+}
+
+/** What the app screen needs from the shell. Starting with the computer is the person's choice. */
+export interface AppDesk {
+  status(): Promise<AppStatus>;
+  setAutostart(on: boolean): Promise<void>;
+}
+
 /** Where control over one kind of agent stands. */
 export interface ControlStatus {
   /** Control is possible in this shell at all. */
