@@ -20,7 +20,7 @@ AIView has one job: take what an agent does and make it followable by someone wh
 
 A connector emits a small set of events, validated with Zod:
 
-`session.started` · `session.ended` · `turn.started` · `turn.ended` · `message` · `reasoning` · `tool.started` · `tool.finished` · `approval.requested` · `approval.resolved` · `subagent.started` · `subagent.ended` · `usage` · `notice`
+`session.started` · `session.ended` · `session.paused` · `turn.started` · `turn.ended` · `message` · `reasoning` · `tool.started` · `tool.progress` · `tool.finished` · `approval.requested` · `approval.resolved` · `subagent.started` · `subagent.ended` · `usage` · `notice`
 
 A tool call carries the agent's own tool name and a **kind** from a fixed vocabulary (`read`, `search`, `edit`, `write`, `delete`, `execute`, `web_fetch`, `web_search`, `plan`, `delegate`, `ask`, `mcp`, `other`). The kind is what lets the rest of the system ignore which agent it is talking to.
 
@@ -69,7 +69,7 @@ Scenes move while the action runs. Connectors whose agent streams output emit `t
 
 A connector implements one small interface (`Connector` in `@aiview/engine`): `start`, `stop`, a `capabilities` declaration, and optionally `command`. See [connectors.md](connectors.md).
 
-The Claude Code connector reads the transcripts Claude Code already writes under `~/.claude/projects`. That needs no configuration, cannot break the agent, and works for every harness that runs Claude Code underneath. Approvals and pausing will come through Claude Code's hooks, as a separate, opt-in bridge.
+The Claude Code connector reads the transcripts Claude Code already writes under `~/.claude/projects`. That needs no configuration, cannot break the agent, and works for every harness that runs Claude Code underneath. Approvals and pausing come through Claude Code's hooks, as a separate bridge the person switches on. See [control.md](control.md).
 
 Parsing is split from I/O on purpose: the parser is a pure function from a line of text to events, tested against recorded fixtures. Formats owned by vendors change; when they do, a fixture fails in CI instead of a user seeing a blank screen.
 
@@ -89,4 +89,4 @@ Design rules: spacing instead of borders, one accent colour, colour only when so
 
 ## What is not built yet
 
-Persistence across restarts, the hooks bridge for control, more connectors, domain-specific stages, and the optional local model. The roadmap in the README gives the order.
+Persistence across restarts, more connectors, domain-specific stages, and the optional local model. The roadmap in the README gives the order.

@@ -12,7 +12,7 @@ use std::time::Duration;
 use serde::Serialize;
 use url::Url;
 
-const SERVICE: &str = "app.aiview.desktop";
+const SERVICE: &str = "dev.aiview.app";
 
 /// How the key travels for each provider, and the only host it may travel to.
 struct Provider {

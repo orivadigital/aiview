@@ -19,3 +19,27 @@ export interface NarratorDesk {
   state(): NarratorState | undefined;
   subscribe(listener: () => void): () => void;
 }
+
+/** Where control over one kind of agent stands. */
+export interface ControlStatus {
+  /** Control is possible in this shell at all. */
+  available: boolean;
+  /** The agent is set up to ask AIView before it acts. */
+  connected: boolean;
+  /** The file of the agent that connecting changes, shown to the person before they agree. */
+  settings: string;
+}
+
+/**
+ * What the control screen needs from the shell: whether an agent is connected,
+ * and a way to connect or disconnect it. Connecting changes a settings file of
+ * the agent, so it only ever happens on the person's own click.
+ */
+export interface ControlDesk {
+  agents: { id: string; name: string }[];
+  status(agent: string): Promise<ControlStatus>;
+  connect(agent: string, on: boolean): Promise<void>;
+  /** Ask before anything hard to undo, even where the agent would not have asked. */
+  askBeforeRisky(): boolean;
+  setAskBeforeRisky(on: boolean): void;
+}

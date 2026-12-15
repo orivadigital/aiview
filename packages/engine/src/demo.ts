@@ -640,10 +640,12 @@ export class DemoConnector implements Connector {
       case 'pause':
         runner.paused = true;
         if (runner.timer) clearTimeout(runner.timer);
+        this.emit(runner, { type: 'session.paused', paused: true });
         return { ok: true };
       case 'resume':
         if (runner.paused) {
           runner.paused = false;
+          this.emit(runner, { type: 'session.paused', paused: false });
           if (!runner.pending) this.schedule(runner, 200);
         }
         return { ok: true };

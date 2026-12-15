@@ -45,7 +45,34 @@ const en = {
   'told.code': 'What this code does',
   'told.tests': 'What was checked',
   'told.wait': 'Putting it in plain words',
-  'set.open': 'Explanations',
+  'set.tab.explain': 'Explanations',
+  'set.tab.control': 'Control',
+  'ctl.title': 'What AIView may stop',
+  'ctl.about':
+    'AIView always watches. Connected to an agent, it can also pause it, answer its permission questions from here, and stop what should never happen.',
+  'ctl.connect': 'Let AIView control {agent}',
+  'ctl.what':
+    'Adds one entry to {file} so {agent} checks with AIView before it acts. Switch off to take it out again. With AIView closed, {agent} works exactly as before.',
+  'ctl.connected':
+    'Connected. New sessions check with AIView before they act; ones already open need a restart.',
+  'ctl.unavailable': 'Control needs the installed app.',
+  'ctl.tier1': 'Everyday',
+  'ctl.tier1_what': 'Reading, editing files in the project, running tests. Never interrupted.',
+  'ctl.tier2': 'Leaves this computer',
+  'ctl.tier2_what': 'Installing packages, calling services. You answer here when the agent asks.',
+  'ctl.tier3': 'Hard to undo',
+  'ctl.tier3_ask':
+    'Deleting, overwriting outside the project, publishing. AIView asks you first, always.',
+  'ctl.tier3_agent':
+    'Deleting, overwriting outside the project, publishing. You answer here when the agent asks.',
+  'ctl.tier4': 'Not allowed',
+  'ctl.tier4_what':
+    'Reading secrets, wiping disks, piping the internet into a shell. Stopped before it happens.',
+  'ctl.ask_risky': 'Always ask me before anything hard to undo',
+  'ctl.done': 'Done',
+  paused: 'Paused by you',
+  'paused.hint': 'The agent finishes the step it is on and then waits.',
+  'set.open': 'Settings',
   'set.title': 'Explanations in plain words',
   'set.about':
     'AIView can ask your own AI to explain code, test results and what the agent is thinking. It uses a light model and as few tokens as it can.',
@@ -80,8 +107,8 @@ const en = {
   'set.check_failed': 'It did not work: {why}',
   'set.cancel': 'Cancel',
   'set.save': 'Save',
-  'trouble.key': 'Your AI refused the key. Check it in Explanations.',
-  'trouble.model': 'Your AI does not know the chosen model. Check it in Explanations.',
+  'trouble.key': 'Your AI refused the key. Check it in Settings.',
+  'trouble.model': 'Your AI does not know the chosen model. Check it in Settings.',
   'trouble.spent': 'Today’s tokens for explanations are used. Press “Explain” where you want one.',
   'told.ask': 'Explain',
   'told.ask_hint': 'Ask your AI to explain this in plain words',
@@ -167,7 +194,35 @@ const ptBR: Record<Key, string> = {
   'told.code': 'O que este código faz',
   'told.tests': 'O que foi conferido',
   'told.wait': 'Colocando em palavras simples',
-  'set.open': 'Explicações',
+  'set.tab.explain': 'Explicações',
+  'set.tab.control': 'Controle',
+  'ctl.title': 'O que o AIView pode barrar',
+  'ctl.about':
+    'O AIView sempre observa. Conectado a um agente, ele também consegue pausar, responder daqui os pedidos de permissão e barrar o que nunca deveria acontecer.',
+  'ctl.connect': 'Deixar o AIView controlar o {agent}',
+  'ctl.what':
+    'Adiciona uma entrada em {file} para o {agent} consultar o AIView antes de agir. Desligue para tirar de novo. Com o AIView fechado, o {agent} funciona exatamente como antes.',
+  'ctl.connected':
+    'Conectado. Sessões novas consultam o AIView antes de agir; as que já estão abertas precisam ser reiniciadas.',
+  'ctl.unavailable': 'O controle precisa do app instalado.',
+  'ctl.tier1': 'Dia a dia',
+  'ctl.tier1_what': 'Ler, editar arquivos do projeto, rodar testes. Nunca é interrompido.',
+  'ctl.tier2': 'Sai deste computador',
+  'ctl.tier2_what':
+    'Instalar pacotes, chamar serviços. Você responde daqui quando o agente pergunta.',
+  'ctl.tier3': 'Difícil de desfazer',
+  'ctl.tier3_ask':
+    'Apagar, sobrescrever fora do projeto, publicar. O AIView sempre pergunta para você antes.',
+  'ctl.tier3_agent':
+    'Apagar, sobrescrever fora do projeto, publicar. Você responde daqui quando o agente pergunta.',
+  'ctl.tier4': 'Não permitido',
+  'ctl.tier4_what':
+    'Ler segredos, apagar discos, executar direto o que vem da internet. Barrado antes de acontecer.',
+  'ctl.ask_risky': 'Sempre me perguntar antes de algo difícil de desfazer',
+  'ctl.done': 'Pronto',
+  paused: 'Pausado por você',
+  'paused.hint': 'O agente termina o passo em que está e depois espera.',
+  'set.open': 'Ajustes',
   'set.title': 'Explicações em palavras simples',
   'set.about':
     'O AIView pode pedir para a sua própria IA explicar o código, o resultado dos testes e o que o agente está pensando. Usa um modelo leve e o mínimo de tokens que conseguir.',
@@ -203,8 +258,8 @@ const ptBR: Record<Key, string> = {
   'set.check_failed': 'Não funcionou: {why}',
   'set.cancel': 'Cancelar',
   'set.save': 'Salvar',
-  'trouble.key': 'A sua IA recusou a chave. Confira em Explicações.',
-  'trouble.model': 'A sua IA não conhece o modelo escolhido. Confira em Explicações.',
+  'trouble.key': 'A sua IA recusou a chave. Confira em Ajustes.',
+  'trouble.model': 'A sua IA não conhece o modelo escolhido. Confira em Ajustes.',
   'trouble.spent':
     'Os tokens de hoje para explicações acabaram. Aperte “Explicar” onde quiser uma.',
   'told.ask': 'Explicar',

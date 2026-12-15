@@ -167,7 +167,7 @@ The desktop app is a thin Rust shell (Tauri): a few megabytes, light on memory, 
 
 - [x] **Foundation.** Event contract, engine, the three lenses, light and dark, English and Portuguese, desktop app.
 - [ ] **Engine.** Sessions that survive a restart, richer understanding of code changes, optional local model for the few things rules cannot summarize.
-- [ ] **Control.** Pause, allow, deny and edit-before-allowing from AIView, through agent hooks.
+- [x] **Control.** Pause, allow and deny from AIView, graded by risk, through Claude Code's hooks. See [docs/control.md](docs/control.md). Editing an action before allowing it comes later.
 - [ ] **Connectors.** Codex, Gemini / Antigravity, Grok Build, ACP, AG-UI, OpenTelemetry, MCP proxy, VS Code extension.
 - [ ] **Stages.** Purpose-built views that appear on their own: a live map of your app's backend, a research evidence map, plans, data, design, media, games, security, and a control room for many agents.
 - [ ] **Launch.** Signed installers, auto-update, website, plugin gallery.

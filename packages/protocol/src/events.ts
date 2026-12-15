@@ -63,6 +63,13 @@ export const SessionEnded = z.object({
   stop: StopReason.default('unknown'),
 });
 
+/** The agent was held still, or let go again. While held it does nothing new. */
+export const SessionPaused = z.object({
+  ...base,
+  type: z.literal('session.paused'),
+  paused: z.boolean(),
+});
+
 /** The person asked for something. Every turn is a natural checkpoint. */
 export const TurnStarted = z.object({
   ...base,
@@ -134,7 +141,8 @@ export const ApprovalResolved = z.object({
   ...base,
   type: z.literal('approval.resolved'),
   approvalId: z.string(),
-  decision: z.enum(['approved', 'denied', 'edited']),
+  /** `expired`: nobody answered here in time, so the question went back to the agent's own prompt. */
+  decision: z.enum(['approved', 'denied', 'edited', 'expired']),
   by: z.enum(['user', 'policy', 'host']),
 });
 
@@ -174,6 +182,7 @@ export const Notice = z.object({
 export const AgentEventInput = z.discriminatedUnion('type', [
   SessionStarted,
   SessionEnded,
+  SessionPaused,
   TurnStarted,
   TurnEnded,
   Message,

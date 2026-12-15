@@ -142,7 +142,7 @@ export class Engine {
     const id = `${connectorId}:${parsed.data.sessionId}`;
     let session = this.sessions.get(id);
     if (!session) {
-      const capabilities = this.connectors.get(connectorId)?.capabilities ?? NO_CAPABILITIES;
+      const capabilities = () => this.connectors.get(connectorId)?.capabilities ?? NO_CAPABILITIES;
       session = {
         builder: new SessionBuilder(id, capabilities),
         events: [],
@@ -177,7 +177,8 @@ export class Engine {
     if (!session) return undefined;
     if (atSeq === undefined || atSeq >= session.builder.lastSeq) return session.builder.snapshot();
     const past = session.events.filter((event) => event.seq <= atSeq);
-    const capabilities = this.connectors.get(session.connectorId)?.capabilities;
+    const capabilities = () =>
+      this.connectors.get(session.connectorId)?.capabilities ?? NO_CAPABILITIES;
     return SessionBuilder.replay(sessionId, past, capabilities).snapshot();
   }
 
