@@ -40,13 +40,6 @@ function written(beat: Beat): string {
   return parts.filter(Boolean).join('\n');
 }
 
-/** Everything known of a file's text from this beat: what was written, or what was read. */
-function textOf(beat: Beat): string {
-  const own = written(beat);
-  if (own) return own;
-  return beat.scene?.type === 'code' && beat.scene.action === 'read' ? str(beat.raw?.output) : '';
-}
-
 const TOUCH: Record<string, Touch> = {
   created: 'new',
   changed: 'changed',
