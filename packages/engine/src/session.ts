@@ -12,18 +12,23 @@ import {
 } from '@aiview/protocol';
 import { basename, clip, describeTool, mergedPhrase } from './describe';
 import { assessRisk } from './risk';
+import { settleScene, startScene, updateScene } from './scene';
 
 /** Identical action→result pairs in a row before a session is called stuck. */
 export const STUCK_AFTER = 4;
 /** Facts kept on a merged beat. The count keeps growing; the list stays readable. */
 const MAX_MERGED_FACTS = 12;
 const MAX_OUTPUT = 4000;
+/** Output kept per running tool so its scene can be rebuilt as more arrives. */
+const MAX_LIVE_OUTPUT = 64_000;
 
 const IDLE: Phrase = { key: 'now.idle' };
 
 interface OpenCall {
   beatId: string;
   signature: string;
+  /** Output streamed so far. */
+  output: string;
 }
 
 /**
@@ -192,6 +197,10 @@ export class SessionBuilder {
         this.onToolStarted(event);
         break;
 
+      case 'tool.progress':
+        this.onToolProgress(event);
+        break;
+
       case 'tool.finished':
         this.onToolFinished(event);
         break;
@@ -303,6 +312,8 @@ export class SessionBuilder {
         callIds: [...last.callIds, event.callId],
         lastSeq: event.seq,
         raw: undefined,
+        // Several actions share this beat; no single scene speaks for them all.
+        scene: undefined,
       });
       this.track(event.callId, last.id, signature);
       return;
@@ -315,9 +326,19 @@ export class SessionBuilder {
       facts: described.facts,
       risk,
       callIds: [event.callId],
+      scene: startScene(event.kind, event.input, v.cwd, described.phrase.key),
       raw: { name: event.name, toolKind: event.kind, input: event.input },
     });
     this.track(event.callId, beat.id, signature);
+  }
+
+  private onToolProgress(event: EventOf<'tool.progress'>): void {
+    const call = this.open.get(event.callId);
+    if (!call) return;
+    call.output = (call.output + event.output).slice(-MAX_LIVE_OUTPUT);
+    const beat = this.beat(call.beatId);
+    if (!beat?.scene || beat.count > 1) return;
+    this.replace(beat, { scene: updateScene(beat.scene, call.output), lastSeq: event.seq });
   }
 
   private onToolFinished(event: EventOf<'tool.finished'>): void {
@@ -330,7 +351,12 @@ export class SessionBuilder {
     const left = (this.running.get(beat.id) ?? 1) - 1;
     this.running.set(beat.id, left);
     const failed = !event.ok && beat.count === 1;
+    const output = event.output ?? call.output;
     this.replace(beat, {
+      scene:
+        beat.scene && beat.count === 1
+          ? updateScene(beat.scene, output, { ok: event.ok })
+          : beat.scene,
       status: failed ? 'failed' : left > 0 ? 'running' : beat.status === 'failed' ? 'failed' : 'ok',
       endTs: event.ts,
       lastSeq: event.seq,
@@ -368,6 +394,7 @@ export class SessionBuilder {
         facts: described.facts,
         // Anything an agent stops to ask about is at least "check this".
         risk: risk.tier === 1 ? { tier: 2, reasons: ['asked_first'] } : risk,
+        scene: startScene(event.kind, event.input, v.cwd, described.phrase.key),
         raw: { name: event.name, input: event.input },
         agentId: event.agentId,
       },
@@ -379,6 +406,7 @@ export class SessionBuilder {
       facts: described.facts,
       risk,
       callIds: event.callId ? [event.callId] : [],
+      scene: startScene(event.kind, event.input, v.cwd, described.phrase.key),
       raw: { name: event.name, toolKind: event.kind, input: event.input },
     });
     this.approvalBeat.set(event.approvalId, beat.id);
@@ -414,7 +442,12 @@ export class SessionBuilder {
   private settleRunning(event: AgentEvent): void {
     for (const beat of this.view.beats.slice(-32)) {
       if (beat.status === 'running')
-        this.replace(beat, { status: 'ok', endTs: event.ts, lastSeq: event.seq });
+        this.replace(beat, {
+          status: 'ok',
+          endTs: event.ts,
+          lastSeq: event.seq,
+          scene: beat.scene && settleScene(beat.scene),
+        });
     }
     this.open.clear();
     this.running.clear();
@@ -428,7 +461,7 @@ export class SessionBuilder {
   }
 
   private track(callId: string, beatId: string, signature: string): void {
-    this.open.set(callId, { beatId, signature });
+    this.open.set(callId, { beatId, signature, output: '' });
     this.running.set(beatId, (this.running.get(beatId) ?? 0) + 1);
   }
 

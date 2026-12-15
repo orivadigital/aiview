@@ -4,4 +4,7 @@ export * from './describe';
 export * from './engine';
 export * from './phrases';
 export * from './risk';
+export * from './role';
+export * from './scene';
 export * from './session';
+export * from './tests-output';

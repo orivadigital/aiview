@@ -1,15 +1,19 @@
+# One grouped pull request per ecosystem per month, so updates do not each
+# trigger their own CI run.
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /
-    schedule: { interval: weekly }
+    schedule: { interval: monthly }
     groups:
       dependencies: { patterns: ["*"] }
   - package-ecosystem: cargo
     directory: /apps/desktop/src-tauri
-    schedule: { interval: weekly }
+    schedule: { interval: monthly }
     groups:
       dependencies: { patterns: ["*"] }
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: monthly }
+    groups:
+      actions: { patterns: ["*"] }

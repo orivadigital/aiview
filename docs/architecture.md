@@ -46,9 +46,24 @@ Pure TypeScript with no I/O, so it runs unchanged in the desktop window, in an I
 
 Beats are replaced, never mutated, so the interface can compare them by reference.
 
+**Stage** (`scene.ts`, `role.ts`, `tests-output.ts`). A beat may carry a **scene**: what the action looks like. The engine builds it from the tool call and its output, so every agent gets the same visuals and no connector needs to know scenes exist.
+
+| Scene      | Built from                                              | Shows                                                       |
+| ---------- | ------------------------------------------------------- | ----------------------------------------------------------- |
+| `code`     | a write, edit, read or delete and its input             | the lines, what changed, and the file's role in plain words |
+| `tests`    | a command recognized as a test run, and what it printed | each test passing or failing, totals, why failures failed   |
+| `browser`  | a web search or a page fetch                            | the results found, or the title and start of the page       |
+| `terminal` | any other command                                       | the last lines printed                                      |
+| `plan`     | the agent's to-do tool                                  | the steps and their state                                   |
+| `find`     | a search inside the project                             | where it matched                                            |
+
+A file's role comes from conventions (where it lives, what it is called, which HTTP methods it exports), never from a model. Test output is read by shape; Vitest, Jest, pytest, Cargo and Go are covered by tests, and anything ending in "N passed, M failed" still gets its totals.
+
+Scenes move while the action runs. Connectors whose agent streams output emit `tool.progress` with each new piece, and the scene is rebuilt from what has arrived so far; connectors that only learn the output at the end skip it and the scene fills in at once.
+
 **Publish.** Listeners are told about changes at most ~30 times a second regardless of how fast events arrive, and receive only the beats that changed.
 
-**Lenses** are not three pipelines. A beat carries everything (phrase, facts, raw payload) and the interface chooses how much to show.
+**Lenses** are not three pipelines. A beat carries everything (phrase, scene, facts, raw payload) and the interface chooses how much to show.
 
 ## Connectors
 
